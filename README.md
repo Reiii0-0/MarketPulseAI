@@ -7,20 +7,33 @@
 ![Contract](https://img.shields.io/badge/contract-mp__1m__5m__price__v1-0f766e.svg)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
-**Quick Links:** [101-Second Demo Video (`reports/portfolio/marketpulseai_demo.mp4`)](reports/portfolio/marketpulseai_demo.mp4) · [Engineering Case Study (`CASE_STUDY.md`)](CASE_STUDY.md) · [Release Evidence Manifest (`reports/verification/release_evidence_manifest.md`)](reports/verification/release_evidence_manifest.md)
+**Quick Links:** [36-Second Demo Video (`reports/portfolio/marketpulseai_demo.mp4`)](reports/portfolio/marketpulseai_demo.mp4) · [Engineering Case Study (`CASE_STUDY.md`)](CASE_STUDY.md) · [Release Evidence Manifest (`reports/verification/release_evidence_manifest.md`)](reports/verification/release_evidence_manifest.md)
+
+**Try the [interactive static replay](https://arrete.me/MarketPulseAI/).** It displays a saved synthetic run and does not connect to a running backend or live market feed.
+
+**Release status:** Local engineering demo. [CI on `main` at `4fd6caf`](https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43914882113) passed all three jobs. Public HTTPS deployment and a recovery recording tied to the measured replay run remain open release gates.
 
 ---
 
 ## Visual Walkthrough
 
 ### 1. Product View — Market Overview, Forecast Horizon, and Immutable Prediction Lineage
+
 ![Product Overview and Prediction Detail](reports/portfolio/01_product_overview_and_prediction_detail.png)
 
-### 2. Model Evidence — Purged Walk-Forward Comparison and Calibration
+Captured run: `replay-compose-1794841520-second`, matching the local [Compose report](reports/verification/repair_e2e.json).
+
+### 2. Model Evidence — Synthetic Fixture Comparison and Calibration
+
 ![Model Evidence and Walk-Forward Evaluation](reports/portfolio/02_model_evidence_and_walk_forward.png)
 
-### 3. Failure Recovery & Operational Observability — Degraded State and Run Isolation
-![Failure Recovery and Degraded State Resilience](reports/portfolio/03_failure_recovery_and_observability.png)
+This view shows the synthetic smoke evaluation and bundle `mp_1m_5m_price_v1_fixture_smoke_v1_8d766b1f`, not the private IBM evaluation below.
+
+### 3. UI State Preview — Stale Input / Expired Backlog
+
+![Simulated stale-input UI preview; not a runtime recovery capture](reports/portfolio/03_failure_recovery_and_observability.png)
+
+The screenshot explicitly selects **Preview: Stale / Expired Input** on `replay-smoke-1`. It illustrates the warning UI; it does not document an outage, recovery, or run isolation. Actual fault recovery is recorded separately in the [Compose report](reports/verification/repair_e2e.json). Media provenance and remaining capture work are listed in the [release manifest](reports/verification/release_evidence_manifest.md).
 
 ---
 
@@ -69,10 +82,10 @@ flowchart LR
 | Layer | Owner | Target Relations | Guarantee |
 |---|---|---|---|
 | **Ingestion & Quarantine** | `consumer/bar_consumer.py` (`BaseConsumer`) | `raw.market_bars`, `raw.ingestion_quarantine`, `raw.run_delivery_progress` | Single DB transaction per Kafka message before offset commit; business dedup on `(dataset_id, source_event_id)`; Pydantic inputs redacted before quarantine write. |
-| **Bar Finalization & Feature Freezing** | `pipeline/worker.py` (`BarFinalizationEngine`) | `marts.final_bars`, `marts.late_bar_corrections`, `marts.feature_snapshots` | Write-once (`ON CONFLICT DO NOTHING`) scoped by `run_id`; arrivals after `bar_end + 15s` routed to `marts.late_bar_corrections`. |
+| **Bar Finalization & Feature Freezing** | `pipeline/features.py` (`BarFinalizationService`), called by `pipeline/worker.py` | `marts.final_bars`, `marts.late_bar_corrections`, `marts.feature_snapshots` | Write-once (`ON CONFLICT DO NOTHING`) scoped by `run_id`; arrivals after `bar_end + 15s` routed to `marts.late_bar_corrections`. |
 | **Inference & Checkpointing** | `pipeline/worker.py` (`advance_run`) | `marts.model_predictions`, `marts.prediction_worker_state` | Single worker lease per `run_id`; verifies bundle SHA-256 and `feature_hash`; never backdates live backlog past `target_at`. |
 | **Analytical Views & Data Tests** | `dbt_project/` (`dbt-postgres 1.7`) | `staging.*`, `intermediate.*`, `marts.*` (`11` models, `116` tests) | Non-mutating SQL views over canonical snapshots and `marts.realized_outcomes_v`. |
-| **Product Serving** | `api/` (`FastAPI`) | Read-only `GET /api/v1/{runs,bars,predictions,outcomes,evidence,tickers}` | Browser refresh never triggers inference; `API_READONLY_DEMO=true` blocks all non-`GET` methods with `403`. |
+| **Product Serving** | `api/` (`FastAPI`) | Read-only `GET /api/v1/{runs,bars,predictions,outcomes,evidence,tickers}` | Browser refresh never triggers inference; `API_READONLY_DEMO=true` rejects methods other than `GET`, `HEAD`, and `OPTIONS` with `403`. |
 
 ---
 
@@ -143,7 +156,7 @@ All measurements below were recorded on **Linux 7.2.6 x86_64 (16 CPU threads, 19
 | **Fault Injection & Recovery** | Duplicate Kafka publish, malformed secret-bearing JSON, commit-gap crash, DB outage/restart, worker restart, second replay run | `89` final bars/run, `178` snapshots, `10` predictions/run, `0` duplicates, secret token redacted in `raw.ingestion_quarantine`, `11` dbt models + `116` tests green | [`repair_e2e.json`](reports/verification/repair_e2e.json) |
 | **Image & Bundle Rollback** | Live switch of `api` + `prediction-worker` between two image digests and retained bundle releases without volume reset | Readiness HTTP `200` and row counts (`358` bars / `358` snapshots / `60` predictions) preserved across rollback and restore | [`image_rollback_20261116.json`](reports/verification/image_rollback_20261116.json) |
 | **Read-Only TLS Proxy Overlay** | `deploy/docker-compose.demo-tls.yml` + `deploy/Caddyfile` verified with Caddy internal Root CA | **7/7 HTTPS tests passed**: `GET` read routes return `200`, `POST`/`DELETE` return `403`, `/docs` returns `404`, internal services expose zero host ports | [`tls_local_20261116.json`](reports/verification/tls_local_20261116.json) |
-| **Remote GitHub Actions CI** | Full workflow on `ubuntu-latest` (`quality-and-tests`, `browser-e2e-ui`, `compose-integration-recovery`) | **3/3 jobs passed** (`47 s`, `43 s`, `9m 39s`) on run [`43906352303`](https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43906352303) | [`github_ci_remote_20261116.json`](reports/verification/github_ci_remote_20261116.json) |
+| **Remote GitHub Actions CI** | Full workflow on `main`, commit `4fd6caf` (`quality-and-tests`, `browser-e2e-ui`, `compose-integration-recovery`) | **3/3 jobs passed** (`38 s`, `45 s`, `9m 30s`) on run [`43914882113`](https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43914882113), checked on 17 November 2026 | [`github_ci_main_20261117.json`](reports/verification/github_ci_main_20261117.json) |
 
 ### 2. Time-Aware Machine Learning Evaluation (63-Session Private `IBM` Run vs. Public Smoke Fixture)
 
@@ -156,7 +169,7 @@ Both evaluations use contract `mp_1m_5m_price_v1` (`14` price-only features, **3
 | **`kibot_ibm_20261116`** (`real_historical`) | `logistic_regression` [holdout] | 4,468 | 0.250325 | 0.693798 | 0.5000 | 0.0090 | 1.0000 |
 | **`fixture_smoke_v1`** (`synthetic_fixture`, 2 folds, public CI smoke test) | `xgboost` (selected on validation) [oof-val / holdout] | 10 / 4 | 0.2000 / 0.2412 | 0.5867 / 0.6757 | 0.7083 / 0.5000 | 0.0017 / 0.1985 | 1.0000 |
 
-**Interpretation:** On the 63-session real historical dataset, `xgboost` achieved the lowest out-of-fold validation Brier score and was locked as the champion model before holdout evaluation. On the `4,468` untouched holdout bars, the constant `prior_baseline` (`0.249998`) slightly outperformed `xgboost` (`0.250077`). Per our evaluation protocol, no post-holdout hyperparameter tuning or champion swapping was performed. This result confirms that short-horizon 1-minute price indicators on a single equity do not provide a tradable market edge, while proving that the pipeline's time splits, purge barriers, and artifact hashes reproduce identically (`reports/private/kibot_ibm_20261116/reproduction_check.json`).
+**Interpretation:** On the 63-session real historical dataset, `xgboost` achieved the lowest out-of-fold validation Brier score and was locked as the champion model before holdout evaluation. On the `4,468` untouched holdout bars, the constant `prior_baseline` (`0.249998`) slightly outperformed `xgboost` (`0.250077`). Per our evaluation protocol, no post-holdout hyperparameter tuning or champion swapping was performed. This experiment did not demonstrate an improvement over the prior baseline on the IBM holdout. It does not establish whether these features can provide an edge on other assets or periods, and trading profitability was not evaluated. A separate reproduction check records matching metrics, cutoffs, and champion for the fixed configuration (`reports/private/kibot_ibm_20261116/reproduction_check.json`).
 
 ---
 

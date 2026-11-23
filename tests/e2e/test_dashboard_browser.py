@@ -314,11 +314,20 @@ def test_dashboard_renders_cleanly_in_playwright_and_brave(
 
         console_errors: list[str] = []
         page_errors: list[str] = []
+        failed_assets: list[str] = []
         page.on(
             "console",
             lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
         )
         page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.on(
+            "response",
+            lambda resp: (
+                failed_assets.append(f"{resp.status} {resp.url}")
+                if resp.status >= 400 and "/static/" in resp.url
+                else None
+            ),
+        )
 
         page.goto(live_ui_url, wait_until="domcontentloaded")
         page.locator("#datasetModeBadge").wait_for(state="visible")
@@ -334,13 +343,22 @@ def test_dashboard_renders_cleanly_in_playwright_and_brave(
 
         # 2. Chart SVG & accessible summary + data table toggle
         assert page.locator("#priceChartSvg polyline").count() == 1
-        assert page.locator("#priceChartSvg circle").count() >= 1
+        assert page.locator("#priceChartSvg circle.chart-marker").count() >= 1
         assert "MSFT" in page.locator("#chartSummaryText").inner_text()
         page.locator("#toggleChartTableBtn").click()
         assert page.locator("#chartDataTableWrap").is_visible()
         assert page.locator("#chartDataTableBody tr").count() == 15
         page.locator("#toggleChartTableBtn").click()
         assert not page.locator("#chartDataTableWrap").is_visible()
+
+        # 2B. Interactive 4-stage Architecture Blueprint & 6-dimension Data Quality study
+        assert page.locator("#pipelineBlueprintSvg").is_visible()
+        assert page.locator("#dqStudyGrid .event-mark").count() == 6
+        assert page.locator("#dqPassCount").inner_text().strip() == "6/6"
+        page.locator('button[data-arch-stage="quarantine"]').click()
+        assert "Quarantine" in page.locator("#archStageTitle").inner_text()
+        page.locator('button[data-arch-stage="features"]').click()
+        assert "14-Feature" in page.locator("#archStageTitle").inner_text()
 
         # Selection values must survive stopPlayback re-rendering the controls.
         with page.expect_response(
@@ -361,9 +379,9 @@ def test_dashboard_renders_cleanly_in_playwright_and_brave(
         slider.press("End")
         assert slider.input_value() == "14"
 
-        # 3. Prediction detail & frozen 14 snapshot features
+        # 3. Prediction detail & frozen 14 snapshot features (also via chart marker click)
         assert "NO_SIGNAL" in page.locator("#kpiSignal").inner_text()
-        page.locator("#predictionsTableBody tr.pred-row").nth(1).click()
+        page.locator("#priceChartSvg circle.chart-marker").first.click()
         page.locator("#snapshotFeatureTableBody tr").nth(13).wait_for(state="visible")
         assert "realized" in page.locator("#detOutcomeStatus").inner_text().lower()
         assert "standardized_linear_log_odds" in page.locator("#detAttributionSpace").inner_text()
@@ -383,10 +401,13 @@ def test_dashboard_renders_cleanly_in_playwright_and_brave(
                 assert page.locator("#overviewEmpty").is_visible()
             elif mode in ("model_unavailable", "stale", "error"):
                 assert page.locator("#globalAlertBanner").is_visible()
+                if mode == "stale":
+                    assert "STALE" in page.locator("#dqStatusFreshness").inner_text()
             elif mode == "live":
                 assert not page.locator("#globalAlertBanner").is_visible()
                 assert not page.locator("#overviewSkeleton").is_visible()
                 assert not page.locator("#overviewEmpty").is_visible()
+                assert page.locator("#dqPassCount").inner_text().strip() == "6/6"
 
         # 6. Check desktop horizontal overflow == 0 (and capture optional desktop screenshot)
         page.evaluate("window.scrollTo(0, 0)")
@@ -411,6 +432,7 @@ def test_dashboard_renders_cleanly_in_playwright_and_brave(
         mobile_overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
         assert mobile_overflow is False, f"{browser_name} mobile horizontal overflow"
 
+        assert failed_assets == [], f"{browser_name} failed static assets: {failed_assets}"
         assert console_errors == [], f"{browser_name} console errors: {console_errors}"
         assert page_errors == [], f"{browser_name} page errors: {page_errors}"
 

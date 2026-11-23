@@ -1,0 +1,235 @@
+{
+  "queried_at": "2026-11-16T20:43:16.372753+00:00",
+  "source": "GitHub API via gh run view 43914882113 --repo Reiii0-0/MarketPulseAI",
+  "scope": "Existing CI run retrieved; no new workflow or local test execution.",
+  "repository": "Reiii0-0/MarketPulseAI",
+  "run": {
+    "conclusion": "success",
+    "createdAt": "2026-11-16T17:06:51Z",
+    "databaseId": 43914882113,
+    "event": "push",
+    "headBranch": "main",
+    "headSha": "4fd6caf7a4e6bbb8cfc56849199259211dce3c4e",
+    "jobs": [
+      {
+        "completedAt": "2026-11-16T17:07:32Z",
+        "conclusion": "success",
+        "databaseId": 133466235284,
+        "name": "quality-and-tests",
+        "startedAt": "2026-11-16T17:06:54Z",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Checkout repository",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Install uv",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Set up Python 3.11 and sync locked dependencies",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Lint and format check",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Typecheck",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run unit and offline API integration tests",
+            "number": 7,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Install uv",
+            "number": 13,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Checkout repository",
+            "number": 14,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 15,
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43914882113/job/133466235284"
+      },
+      {
+        "completedAt": "2026-11-16T17:17:04Z",
+        "conclusion": "success",
+        "databaseId": 133466667409,
+        "name": "compose-integration-recovery",
+        "startedAt": "2026-11-16T17:07:34Z",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Checkout repository",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Install uv",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Set up Python 3.11 and smoke evaluation bundle",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run real Docker Compose end-to-end & recovery suite",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Collect logs, checksums, and evaluation reports",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Upload Compose verification artifacts",
+            "number": 7,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Install uv",
+            "number": 13,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Checkout repository",
+            "number": 14,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 15,
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43914882113/job/133466667409"
+      },
+      {
+        "completedAt": "2026-11-16T17:08:19Z",
+        "conclusion": "success",
+        "databaseId": 133466667739,
+        "name": "browser-e2e-ui",
+        "startedAt": "2026-11-16T17:07:34Z",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Checkout repository",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Install uv",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Set up Python 3.11, Playwright, and Chromium",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run headless browser E2E suite",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "skipped",
+            "name": "Upload UI screenshots on failure",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Install uv",
+            "number": 11,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Checkout repository",
+            "number": 12,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 13,
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43914882113/job/133466667739"
+      }
+    ],
+    "status": "completed",
+    "updatedAt": "2026-11-16T17:17:04Z",
+    "url": "https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43914882113"
+  },
+  "pull_request": {
+    "headRefOid": "4fd6caf7a4e6bbb8cfc56849199259211dce3c4e",
+    "mergeCommit": {
+      "oid": "4fd6caf7a4e6bbb8cfc56849199259211dce3c4e"
+    },
+    "mergedAt": "2026-11-16T17:06:50Z",
+    "state": "MERGED",
+    "url": "https://github.com/Reiii0-0/MarketPulseAI/pull/1"
+  }
+}

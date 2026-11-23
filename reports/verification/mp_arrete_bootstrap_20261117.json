@@ -1,0 +1,29 @@
+{
+  "measured_at": "2026-11-17T01:16:25.430877+00:00",
+  "project": "mp-public-demo",
+  "run_id": "mp-arrete-demo-20261117",
+  "replay_speed_multiplier": 120.0,
+  "build_requested": true,
+  "phases_seconds": {
+    "bundle_prepare": 8.803,
+    "image_build": 263.316,
+    "infrastructure_ready": 10.894,
+    "topic_init": 7.533,
+    "migration": 0.365,
+    "services_start": 8.633,
+    "replay_start": 8.436,
+    "predictions_ready": 24.166,
+    "dbt_verify": 9.639
+  },
+  "runtime_to_predictions_seconds": 60.027,
+  "total_seconds": 342.161,
+  "ports": {
+    "postgres": 5433,
+    "kafka": 9092,
+    "api": 8000,
+    "grafana": 3000
+  },
+  "dashboard_url": "http://127.0.0.1:8000",
+  "model_bundle": "mp_1m_5m_price_v1_fixture_smoke_v1_6ae4ef5a",
+  "images": "[{\"ID\":\"sha256:41c20d65b0a2180b9deca056d47540771752e69fe9225d5748dd65a25a9675d7\",\"ContainerName\":\"mp-public-demo-init-kafka-1\",\"Repository\":\"apache/kafka\",\"Tag\":\"3.7.0\",\"Platform\":\"linux/amd64\",\"Size\":613209237,\"Created\":\"2024-02-09T14:50:00.364476489Z\",\"LastTagTime\":\"2026-11-12T21:10:21.671203824Z\"},{\"ID\":\"sha256:f9811e4e687ffecf1a43adb9b64096c50bc0d7a782f8608530f478b6542de7d5\",\"ContainerName\":\"mp-public-demo-grafana-1\",\"Repository\":\"grafana/grafana\",\"Tag\":\"10.4.0\",\"Platform\":\"linux/amd64\",\"Size\":574467336,\"Created\":\"2024-03-05T23:03:13.521287602Z\",\"LastTagTime\":\"2026-11-12T21:11:24.427120301Z\"},{\"ID\":\"sha256:41c20d65b0a2180b9deca056d47540771752e69fe9225d5748dd65a25a9675d7\",\"ContainerName\":\"mp-public-demo-kafka-1\",\"Repository\":\"apache/kafka\",\"Tag\":\"3.7.0\",\"Platform\":\"linux/amd64\",\"Size\":613209237,\"Created\":\"2024-02-09T14:50:00.364476489Z\",\"LastTagTime\":\"2026-11-12T21:10:21.671203824Z\"},{\"ID\":\"sha256:3f4b3c7bac1b60b6d1ddab9dd8a03700ac900f4a21757e96578bd5241cb9548a\",\"ContainerName\":\"mp-public-demo-dbt-runner-1\",\"Repository\":\"mp-public-demo-dbt-runner\",\"Tag\":\"latest\",\"Platform\":\"linux/amd64\",\"Size\":870897262,\"Created\":\"2026-11-17T08:11:01.844600145+07:00\",\"LastTagTime\":\"2026-11-17T01:11:02.009394483Z\"},{\"ID\":\"sha256:80074e5fe2525c467c4dc759ed87f182a024d0503d8f328ae513216e6a0b0791\",\"ContainerName\":\"mp-public-demo-producer-1\",\"Repository\":\"mp-public-demo-producer\",\"Tag\":\"latest\",\"Platform\":\"linux/amd64\",\"Size\":3858102381,\"Created\":\"2026-11-17T08:14:10.430571364+07:00\",\"LastTagTime\":\"2026-11-17T01:14:10.641953141Z\"},{\"ID\":\"sha256:e4ef1a2e52d4b36f93845f45353bb04f745bae56f88116447cc444641b0e505c\",\"ContainerName\":\"mp-public-demo-api-1\",\"Repository\":\"marketpulseai-api\",\"Tag\":\"latest\",\"Platform\":\"linux/amd64\",\"Size\":4261603519,\"Created\":\"2026-11-17T08:15:15.386331414+07:00\",\"LastTagTime\":\"2026-11-17T01:15:15.678617723Z\"},{\"ID\":\"sha256:d25f49ea10686da7de8f2a607feb9692028e040b7600a27fe499ddef12bcf28b\",\"ContainerName\":\"mp-public-demo-bar-consumer-1\",\"Repository\":\"mp-public-demo-bar-consumer\",\"Tag\":\"latest\",\"Platform\":\"linux/amd64\",\"Size\":3859374121,\"Created\":\"2026-11-17T08:13:55.790354242+07:00\",\"LastTagTime\":\"2026-11-17T01:13:57.443723301Z\"},{\"ID\":\"sha256:e4ef1a2e52d4b36f93845f45353bb04f745bae56f88116447cc444641b0e505c\",\"ContainerName\":\"mp-public-demo-prediction-worker-1\",\"Repository\":\"marketpulseai-api\",\"Tag\":\"latest\",\"Platform\":\"linux/amd64\",\"Size\":4261603519,\"Created\":\"2026-11-17T08:15:15.386331414+07:00\",\"LastTagTime\":\"2026-11-17T01:15:15.678617723Z\"},{\"ID\":\"sha256:eab009ce9447a891d9482702d370bbf132c18563bb87cfdcc2b815c6d3b0372f\",\"ContainerName\":\"mp-public-demo-postgres-1\",\"Repository\":\"postgres\",\"Tag\":\"15-alpine\",\"Platform\":\"linux/amd64\",\"Size\":416404114,\"Created\":\"2026-11-05T19:10:13.779407342Z\",\"LastTagTime\":\"2026-11-12T21:11:05.3447897Z\"}]"
+}

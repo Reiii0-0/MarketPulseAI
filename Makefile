@@ -1,4 +1,4 @@
-.PHONY: install install-e2e demo up down logs test test-unit test-integration test-e2e test-compose lint typecheck docker-test docker-lint docker-typecheck db-migrate dbt-run dbt-test train evaluate shell-api shell-db
+.PHONY: install install-e2e demo up down logs test test-unit test-integration test-e2e test-compose lint typecheck docker-test docker-lint docker-typecheck db-migrate dbt-run dbt-test train evaluate shell-api shell-db deploy-homelab deploy-tunnel deploy-tls
 
 install:
 	uv sync --locked --extra dev
@@ -72,3 +72,12 @@ shell-api:
 
 shell-db:
 	docker compose exec postgres psql -U marketpulse_user -d marketpulse
+
+deploy-homelab:
+	bash scripts/deploy_homelab.sh --tunnel
+
+deploy-tunnel:
+	bash scripts/deploy_homelab.sh --tunnel
+
+deploy-tls:
+	bash scripts/deploy_homelab.sh --tls

@@ -2,6 +2,8 @@
 
 **Role Target:** Data / Machine Learning Engineer  
 **Date:** 16 November 2026  
+**Evidence review:** 17 November 2026 — local engineering demo; public deployment and same-run recovery recording pending.
+
 **Contract:** `mp_1m_5m_price_v1` (`1.0.0`, 1-minute UTC OHLCV bars, +5-minute directional horizon)
 
 ---
@@ -22,7 +24,7 @@ MarketPulseAI was re-architected to solve these three failure modes on a single-
 
 ### Decision A: SQL Canonical Features + Write-Once Snapshots vs. Separate Python Feature Engine
 
-- **Choice:** PostgreSQL SQL (`CANONICAL_FINAL_BAR_FEATURES_SQL` in `pipeline/features.py`, mirrored in dbt models `int_ohlcv_1min`, `int_technical_indicators`, and `stock_features`) is the single production authority for the 14 price features. The worker freezes each finalized bar's features into `marts.feature_snapshots` (`ON CONFLICT DO NOTHING`) with a SHA-256 `feature_hash`.
+- **Choice:** PostgreSQL SQL (`CANONICAL_FINAL_BAR_FEATURES_SQL` in `pipeline/features.py`) is the single production authority for the 14 price features. The worker freezes each finalized bar's features into `marts.feature_snapshots` (`ON CONFLICT DO NOTHING`) with a SHA-256 `feature_hash`; dbt exposes the stored snapshots through analytical views.
 - **Why this won:** Both `ModelTrainer` and `Predictor` read the exact same frozen snapshot record and verify `feature_hash` before training or inference. Removing the duplicate `model/feature_engineering.py` eliminated dual-maintenance drift.
 - **Measured proof:** Across 24,531 real 1-minute IBM bars (63 trading sessions), PostgreSQL computed all 14 canonical features in **394.012 ms** (`1.266 ms` planning) with **0 hash mismatches** against the offline Python reference calculator (`reports/private/kibot_ibm_20261116/sql_feature_profile.json`).
 - **Tradeoff accepted:** Window functions in PostgreSQL spilled two sorts to disk on the 24,531-row scan. For a 1-minute bar cadence on four tickers, sub-400 ms batch execution makes a separate streaming feature store unnecessary complexity.
@@ -30,7 +32,7 @@ MarketPulseAI was re-architected to solve these three failure modes on a single-
 ### Decision B: Availability-Ordered Deterministic Replay vs. Live Provider Dependency
 
 - **Choice:** The default product demo (`make demo`) runs `producer/replay_producer.py` against a checksum-verified 1-minute OHLCV fixture (`fixture_smoke_v1`, 89 bars across `MSFT` and `AAPL`) ordered by `available_at`. `ReplayCoordinator` waits for PostgreSQL delivery barriers (`raw.run_delivery_progress`) on every active partition before advancing the run's `logical_as_of` clock, and injects empty decision steps at `bar_end + 15s` so the final bar's grace window drains cleanly.
-- **Why this won:** Any reviewer can clone the repository and run `make demo` offline without API keys. Live ingestion (`producer/live_producer.py` on Finnhub free `/api/v1/quote` and Marketaux free `/v1/news/all`) is isolated behind the `--profile live` Compose profile and marks failed HTTP fetches as `unavailable` instead of fabricating prices.
+- **Why this won:** Reviewers can run `make demo` without provider API keys; the first setup still needs network access to download dependencies and container images. Live ingestion (`producer/live_producer.py` on Finnhub free `/api/v1/quote` and Marketaux free `/v1/news/all`) is isolated behind the `--profile live` Compose profile and marks failed HTTP fetches as `unavailable` instead of fabricating prices.
 - **Measured proof:** Two consecutive Compose replay runs (`replay-compose-1794841520` and `replay-compose-1794841520-second`) produced identical business counts (**89 final bars/run, 178 total snapshots, 10 predictions/run, 0 pending outcomes after completion**) while deduplicating global raw events and redacting poisoned secret payloads in `raw.ingestion_quarantine` (`reports/verification/repair_e2e.json`).
 - **Tradeoff accepted:** Replay latency reflects local container processing rather than public exchange feed jitter. To keep reporting honest, worker compute time (`compute_duration_ms`) and 1× steady-state finalization-to-prediction latency (**p50 0.265 s, p95 0.589 s** across 20 predictions on 4 tickers in `reports/benchmarks/replay_latency_4ticker_20261116.json`) are reported separately from replay speed multipliers.
 
@@ -39,7 +41,7 @@ MarketPulseAI was re-architected to solve these three failure modes on a single-
 - **Choice:** `model/evaluate.py` enforces a **315-second maturity purge** (`300 s` horizon + `15 s` grace) between training timestamps and validation/holdout cutoffs (`target_at + grace <= next_cutoff`). Three probabilistic models (`prior_baseline`, `logistic_regression`, `xgboost`) are compared using **Brier score** as the primary metric. Platt scaling and `NO_SIGNAL` abstention bands are fit strictly on out-of-fold validation predictions; the champion is locked before evaluating the final holdout once.
 - **Why this won:** Time-series classifiers overfit easily when adjacent overlapping 5-minute horizons leak across train/validation boundaries.
 - **Measured proof:** On the private 63-session Kibot IBM evaluation (`24,531` 1-minute bars, `17,865` pre-holdout samples across 3 expanding folds, `4,468` untouched holdout samples), `xgboost` achieved the best out-of-fold validation Brier score and was selected as champion. On the untouched holdout, however, the constant `prior_baseline` achieved a slightly lower Brier score (**0.249998**) than `xgboost` (**0.250077**) and `logistic_regression` (**0.250325**).
-- **Tradeoff accepted:** We did not retune hyperparameters or swap the champion after observing the holdout. Showing that 14 short-horizon price features on a single equity do not beat a calibrated prior out-of-sample is a stronger demonstration of evaluation discipline than a leaked 70% accuracy claim.
+- **Tradeoff accepted:** We did not retune hyperparameters or swap the champion after observing the holdout. In this IBM experiment, the selected model did not beat the prior baseline on holdout Brier score. We retain that result and limit the conclusion to the dataset and evaluation protocol used.
 
 ---
 
@@ -47,7 +49,7 @@ MarketPulseAI was re-architected to solve these three failure modes on a single-
 
 | Verification Gate | Measured Result | Artifact Path |
 |---|---|---|
-| **GitHub Actions CI (Remote)** | 3/3 jobs green (`quality-and-tests` 47 s, `browser-e2e-ui` 43 s, `compose-integration-recovery` 9m 39s) on run `43906352303` | `reports/verification/github_ci_remote_20261116.json` |
+| **GitHub Actions CI (Remote)** | 3/3 jobs green (`quality-and-tests` 38 s, `browser-e2e-ui` 45 s, `compose-integration-recovery` 9m 30s) on `main` at `4fd6caf`, run `43914882113` | `reports/verification/github_ci_main_20261117.json` |
 | **Offline Unit & Integration Suite** | **138 passed, 8 deselected**, **82.65%** branch coverage | `pyproject.toml`, `tests/` |
 | **Compose End-to-End & Fault Recovery** | Duplicate publish deduped (`89` bars), secret payload redacted in quarantine, DB outage & worker restart recovered with `0` duplicate predictions, dbt **11 models + 116 tests passed** | `reports/verification/repair_e2e.json` |
 | **5-Minute Sustained Read API Load** | **3,000 requests** at **10.0 req/s** (concurrency 4), **0 errors**, latency **p50 5.34 ms / p95 9.22 ms / p99 10.30 ms**, scheduled-arrival **p95 9.30 ms** | `reports/benchmarks/read_api_5min_20261116.json` |
@@ -64,7 +66,8 @@ MarketPulseAI was re-architected to solve these three failure modes on a single-
 1. **Historical availability assumption:** Intraday vendor CSVs (`IBM` 1-minute bars) record bar-open timestamps in Eastern Time without exchange feed arrival logs. The importer converts `America/New_York` to UTC across DST transitions and explicitly sets `available_at = bar_end + 5s` (`availability_assumed: true`).
 2. **Data redistribution boundary:** Kibot's license permits internal evaluation but prohibits redistributing raw or derived data. Raw files, manifests, and trained bundles from the 63-session IBM run remain in gitignored `data/private/` and `reports/private/`; the public demo serves only the synthetic fixture (`fixture_smoke_v1`).
 3. **Single-worker vertical ceiling:** One `prediction-worker` holds a per-run lease in `marts.prediction_worker_state` and processes batches sequentially in PostgreSQL. Scaling to hundreds of tickers would require partitioning `marts.final_bars` and sharding worker leases by ticker group.
-4. **No tradable edge:** Price-only 1-minute technical indicators on a 5-minute horizon have near-zero signal-to-noise ratio (`Brier ~0.2500`). The system does not model bid-ask spread, queue position, or execution slippage.
+4. **No demonstrated edge in this experiment:** The selected model did not improve on the prior baseline on the IBM holdout. These Brier scores do not measure signal-to-noise ratio or trading profitability. The system does not model bid-ask spread, queue position, or execution slippage.
+5. **Release evidence still incomplete:** HTTPS has been checked locally using Caddy's internal CA; no public URL has been verified. The stale-input screenshot is a UI preview, while runtime fault recovery is documented separately in the Compose report. A recovery recording tied to the measured run remains pending.
 
 ---
 

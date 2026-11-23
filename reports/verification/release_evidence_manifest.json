@@ -1,5 +1,5 @@
 {
-  "manifest_version": "1.0.0",
+  "manifest_version": "1.1.0",
   "generated_at": "2026-11-16T16:50:09.233832+00:00",
   "project": "MarketPulseAI",
   "project_version": "0.1.0",
@@ -8,26 +8,30 @@
   "git_baseline_head": "2ef18bea452cde3744af01aa1a754979c67b00e2",
   "ci_remote": {
     "repository": "Reiii0-0/MarketPulseAI",
-    "branch": "rc/tahap7-ci-verify",
+    "branch": "main",
     "pull_request_url": "https://github.com/Reiii0-0/MarketPulseAI/pull/1",
-    "run_id": 43906352303,
-    "run_url": "https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43906352303",
-    "head_sha": "45ff309e2bc97d2e2f9ef3c493da050ada266c9a",
+    "pull_request_state": "MERGED",
+    "run_id": 43914882113,
+    "run_url": "https://github.com/Reiii0-0/MarketPulseAI/actions/runs/43914882113",
+    "head_sha": "4fd6caf7a4e6bbb8cfc56849199259211dce3c4e",
     "conclusion": "success",
+    "queried_at": "2026-11-16T20:43:16.372753+00:00",
+    "evidence_path": "reports/verification/github_ci_main_20261117.json",
     "jobs": {
       "quality-and-tests": {
         "conclusion": "success",
-        "duration_seconds": 47
-      },
-      "browser-e2e-ui": {
-        "conclusion": "success",
-        "duration_seconds": 43
+        "duration_seconds": 38
       },
       "compose-integration-recovery": {
         "conclusion": "success",
-        "duration_seconds": 579
+        "duration_seconds": 570
+      },
+      "browser-e2e-ui": {
+        "conclusion": "success",
+        "duration_seconds": 45
       }
-    }
+    },
+    "previous_evidence_path": "reports/verification/github_ci_remote_20261116.json"
   },
   "docker_images": {
     "api_and_worker_release": {
@@ -133,26 +137,41 @@
   "portfolio_media": {
     "demo_video": {
       "path": "reports/portfolio/marketpulseai_demo.mp4",
-      "duration_seconds": 101.16,
+      "duration_seconds": 36.24,
       "resolution": "1280x800",
       "codec": "h264",
-      "sha256": "97279d6ba78c2f2fac699ac8cb05810518992cb1711658cc8eae7ae85d454fc1"
+      "sha256": "75cf7a24db42c51df61a568a631de502a308c9539e3eca9cb73834cd817c4e42",
+      "capture_run_id": null,
+      "run_binding_status": "unverified",
+      "verification_scope": "File hash, duration, resolution, and codec only; no same-run recovery attestation."
     },
     "screenshots": {
       "product_overview_and_detail": {
         "path": "reports/portfolio/01_product_overview_and_prediction_detail.png",
-        "resolution": "1440x2215",
-        "sha256": "b2c2fcc129a681b231f9662efb756e360a255d4a74003df11c5968128951ae5a"
+        "resolution": "1440x4474",
+        "sha256": "9789e91b3ec1018042166b05e45b2115d31f82fff794139b8b5151e7cbffc6ef",
+        "observed_run_id": "replay-compose-1794841520-second",
+        "observed_bundle_id": "mp_1m_5m_price_v1_fixture_smoke_v1_8d766b1f",
+        "evidence_path": "reports/verification/repair_e2e.json",
+        "verification_scope": "Visible run and bundle identifiers match the local Compose report; static product view."
       },
       "model_evidence": {
         "path": "reports/portfolio/02_model_evidence_and_walk_forward.png",
-        "resolution": "1440x961",
-        "sha256": "967e1c554007baa2963b12cd76f5bcab2eb3b13676dc7cad1e0cd6471239a9dc"
+        "resolution": "1440x900",
+        "sha256": "da6d290184db0e508d3f6732ea913a0ebf27c4259448bcef8f4cd2beff7c1b80",
+        "observed_bundle_id": "mp_1m_5m_price_v1_fixture_smoke_v1_8d766b1f",
+        "dataset_id": "fixture_smoke_v1",
+        "verification_scope": "Synthetic smoke evaluation view; not the private IBM evaluation."
       },
-      "failure_recovery": {
+      "stale_input_preview": {
         "path": "reports/portfolio/03_failure_recovery_and_observability.png",
-        "resolution": "1440x960",
-        "sha256": "0dc1f24c5153679cd53cbac81288e1ca75f261a4051eb188691fb1a8c987b345"
+        "resolution": "1440x900",
+        "sha256": "38cbcd326aec07ae502760c073e7f3b0c10392d391f09631a146ba7770baf1d9",
+        "kind": "ui_state_preview",
+        "observed_run_id": "replay-smoke-1",
+        "observed_mode": "Preview: Stale / Expired Input",
+        "proves_runtime_recovery": false,
+        "runtime_recovery_evidence_path": "reports/verification/repair_e2e.json"
       }
     }
   },
@@ -174,9 +193,55 @@
     "reports/verification/migration_guard_20261116.json": "1da6d58375503ea6350c0d95382b4aa69a4280aa63c6ac8074f66f889d2d3e67",
     "reports/verification/github_ci_remote_20261116.json": "d59daceb5ec232136b68cb4f2299fb5035c4aaa97912de2de088e9e3c011c111",
     "reports/verification/local_source_manifest.json": "390505626775de9c1d813c2993d9eb955d6903b0e6768f189fe5b82c98fadb53",
-    "reports/portfolio/01_product_overview_and_prediction_detail.png": "b2c2fcc129a681b231f9662efb756e360a255d4a74003df11c5968128951ae5a",
-    "reports/portfolio/02_model_evidence_and_walk_forward.png": "967e1c554007baa2963b12cd76f5bcab2eb3b13676dc7cad1e0cd6471239a9dc",
-    "reports/portfolio/03_failure_recovery_and_observability.png": "0dc1f24c5153679cd53cbac81288e1ca75f261a4051eb188691fb1a8c987b345",
-    "reports/portfolio/marketpulseai_demo.mp4": "97279d6ba78c2f2fac699ac8cb05810518992cb1711658cc8eae7ae85d454fc1"
+    "reports/portfolio/01_product_overview_and_prediction_detail.png": "9789e91b3ec1018042166b05e45b2115d31f82fff794139b8b5151e7cbffc6ef",
+    "reports/portfolio/02_model_evidence_and_walk_forward.png": "da6d290184db0e508d3f6732ea913a0ebf27c4259448bcef8f4cd2beff7c1b80",
+    "reports/portfolio/03_failure_recovery_and_observability.png": "38cbcd326aec07ae502760c073e7f3b0c10392d391f09631a146ba7770baf1d9",
+    "reports/portfolio/marketpulseai_demo.mp4": "75cf7a24db42c51df61a568a631de502a308c9539e3eca9cb73834cd817c4e42",
+    "reports/verification/github_ci_main_20261117.json": "fcced00f13bda482ceaebff8aef0bad3f437847d7c44f82befe43fb5394cd5ea",
+    "README.md": "116d0298098170ec772d999b89b6513c9b05ce352e6a097953f9dcc060d14d75",
+    "CASE_STUDY.md": "6e9482cce352db2847e880a0e6af0f3b76b3378e68c8c4cdfb56a434c39632f7",
+    "reports/verification/mp_arrete_preflight_20261117.json": "35eaf37ec721bb101bca3498b2dfbb62708f23eec2b3fdbff704ef8483bacc37",
+    "reports/verification/mp_arrete_bootstrap_20261117.json": "104ad2e819a3b327e64b4aa13b09e2f37397a7c1100ffbef271f7ae15ea6965a"
+  },
+  "updated_at": "2026-11-16T20:43:16.372753+00:00",
+  "release_status": "in_progress",
+  "release_scope": "Local engineering demo; public deployment and complete same-run media evidence remain pending.",
+  "git_baseline_scope": "Historical starting HEAD for local measurements; not the current candidate or proof that every artifact was produced by the same commit.",
+  "release_candidate": {
+    "git_head": "4fd6caf7a4e6bbb8cfc56849199259211dce3c4e",
+    "git_tree": "2252c1e984fa0e7b39220984a40bb04ae1a9118d",
+    "branch": "main",
+    "ci_verified_commit": "4fd6caf7a4e6bbb8cfc56849199259211dce3c4e",
+    "documentation_corrections": "Uncommitted working-tree documentation/evidence corrections dated 2026-11-17 are not included in this CI run. README and CASE_STUDY content is bound by artifact_sha256.",
+    "measurement_scope": "Local benchmark/image/rollback artifacts retain their original run and image identities. Main CI verifies its own build and integration run; it does not re-attest every historical measurement."
+  },
+  "release_gates": {
+    "main_candidate_ci": {
+      "status": "verified",
+      "evidence": "reports/verification/github_ci_main_20261117.json"
+    },
+    "public_https_deployment": {
+      "status": "pending",
+      "public_url": null,
+      "available_evidence": "reports/verification/tls_local_20261116.json",
+      "limitation": "Internal-CA loopback HTTPS only; free-tier policy does not satisfy the public URL gate.",
+      "target_domain": "mp.arrete.me",
+      "selected_origin": "user_owned_homelab_vps",
+      "deployment_state": "deferred_by_user_server_powered_off",
+      "local_preflight_evidence": "reports/verification/mp_arrete_preflight_20261117.json",
+      "static_demo_url": "https://arrete.me/MarketPulseAI/",
+      "static_demo_status": "published_verified",
+      "static_demo_branch": "gh-pages",
+      "static_demo_commit": "b4668e9b3e2282673515b676361b3e3e0f818728",
+      "static_demo_scope": "Synthetic historical replay exported from a completed local run; no live backend. Full pipeline deployment and mp.arrete.me DNS remain pending."
+    },
+    "same_run_recovery_media": {
+      "status": "pending",
+      "limitation": "Screenshot 03 is a stale-input preview on replay-smoke-1, not the measured Compose recovery run. Video capture run is not verified."
+    },
+    "same_candidate_release_verification": {
+      "status": "pending",
+      "limitation": "Public URL, media, and historical local measurements are not all bound to one verified release candidate."
+    }
   }
 }

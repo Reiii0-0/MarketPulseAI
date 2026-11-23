@@ -1,0 +1,55 @@
+# Cloudflare Tunnel overlay for homelab VPS deployment:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.tunnel.yml up -d
+#
+# Closes database/broker host port bindings and routes public traffic through
+# an outbound Cloudflare Tunnel (cloudflared) via Caddy read-only gateway.
+# Zero router port-forwarding required.
+
+services:
+  kafka:
+    ports: !reset []
+
+  postgres:
+    ports: !reset []
+
+  grafana:
+    ports: !reset []
+    networks:
+      - internal_net
+
+  api:
+    environment:
+      API_READONLY_DEMO: "true"
+      API_MAX_REQUESTS_PER_MINUTE: ${API_MAX_REQUESTS_PER_MINUTE:-60}
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS:-https://mp.arrete.me}
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    environment:
+      DEMO_DOMAIN: ":80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - edge_net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    command: tunnel --no-autoupdate run
+    depends_on:
+      caddy:
+        condition: service_started
+    networks:
+      - edge_net
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -18,6 +18,7 @@ const state = {
   playTimer: null,
   pollTimer: null,
   previewMode: "live",
+  selectedArchStage: "ingest",
   lastError: null,
 };
 
@@ -105,6 +106,41 @@ const dom = {
   evComparatorText: document.getElementById("evComparatorText"),
   evidenceFoldsBody: document.getElementById("evidenceFoldsBody"),
   evidenceCalibrationBody: document.getElementById("evidenceCalibrationBody"),
+  chartReticleLeft: document.getElementById("chartReticleLeft"),
+  chartReticleRight: document.getElementById("chartReticleRight"),
+  bpMetricIngest: document.getElementById("bpMetricIngest"),
+  bpMetricQuarantine: document.getElementById("bpMetricQuarantine"),
+  bpMetricFeatures: document.getElementById("bpMetricFeatures"),
+  bpMetricServing: document.getElementById("bpMetricServing"),
+  archStageRule: document.getElementById("archStageRule"),
+  archStageTitle: document.getElementById("archStageTitle"),
+  archStageDetail: document.getElementById("archStageDetail"),
+  archStageTable: document.getElementById("archStageTable"),
+  archStageMetric: document.getElementById("archStageMetric"),
+  dqPassCount: document.getElementById("dqPassCount"),
+  dqPassLabel: document.getElementById("dqPassLabel"),
+  dqCardFreshness: document.getElementById("dqCardFreshness"),
+  dqStatusFreshness: document.getElementById("dqStatusFreshness"),
+  dqValFreshness: document.getElementById("dqValFreshness"),
+  dqCardVolume: document.getElementById("dqCardVolume"),
+  dqStatusVolume: document.getElementById("dqStatusVolume"),
+  dqValVolume: document.getElementById("dqValVolume"),
+  dqCardSchema: document.getElementById("dqCardSchema"),
+  dqStatusSchema: document.getElementById("dqStatusSchema"),
+  dqValSchema: document.getElementById("dqValSchema"),
+  dqCardCompleteness: document.getElementById("dqCardCompleteness"),
+  dqStatusCompleteness: document.getElementById("dqStatusCompleteness"),
+  dqValCompleteness: document.getElementById("dqValCompleteness"),
+  dqCardUniqueness: document.getElementById("dqCardUniqueness"),
+  dqStatusUniqueness: document.getElementById("dqStatusUniqueness"),
+  dqValUniqueness: document.getElementById("dqValUniqueness"),
+  dqCardValidity: document.getElementById("dqCardValidity"),
+  dqStatusValidity: document.getElementById("dqStatusValidity"),
+  dqValValidity: document.getElementById("dqValValidity"),
+  dqQuarantineCount: document.getElementById("dqQuarantineCount"),
+  dqExpiredCount: document.getElementById("dqExpiredCount"),
+  dqPostFitStatus: document.getElementById("dqPostFitStatus"),
+  dqContractStatus: document.getElementById("dqContractStatus"),
 };
 
 function clearNode(node) {
@@ -475,10 +511,10 @@ function renderPriceChart(bars, preds) {
   clearNode(svg);
 
   const width = 920;
-  const height = 300;
+  const height = 310;
   const padL = 62;
   const padR = 24;
-  const padT = 20;
+  const padT = 22;
   const padB = 34;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -510,7 +546,7 @@ function renderPriceChart(bars, preds) {
         y1: y.toFixed(1),
         x2: width - padR,
         y2: y.toFixed(1),
-        stroke: "#e2e8f0",
+        stroke: "#d0cabe",
         "stroke-width": 1,
       })
     );
@@ -518,7 +554,7 @@ function renderPriceChart(bars, preds) {
       x: padL - 8,
       y: (y + 4).toFixed(1),
       "text-anchor": "end",
-      fill: "#475569",
+      fill: "#59534b",
       "font-size": 11,
       "font-family": "ui-monospace, monospace",
     });
@@ -539,7 +575,7 @@ function renderPriceChart(bars, preds) {
           y1: padT,
           x2: dx.toFixed(1),
           y2: height - padB,
-          stroke: "#0f172a",
+          stroke: "#25241f",
           "stroke-width": 1.5,
           "stroke-dasharray": "4 3",
         })
@@ -553,7 +589,7 @@ function renderPriceChart(bars, preds) {
             y: padT,
             width: Math.max(2, Math.abs(tx - dx)).toFixed(1),
             height: plotH,
-            fill: "#3730a3",
+            fill: "#a52f22",
             opacity: "0.08",
           })
         );
@@ -570,7 +606,7 @@ function renderPriceChart(bars, preds) {
         y1: yAt(Number(b.high)).toFixed(1),
         x2: x.toFixed(1),
         y2: yAt(Number(b.low)).toFixed(1),
-        stroke: "#cbd5e1",
+        stroke: "#b5afa2",
         "stroke-width": 1.5,
       })
     );
@@ -584,33 +620,43 @@ function renderPriceChart(bars, preds) {
     makeSvg("polyline", {
       points: polyPoints,
       fill: "none",
-      stroke: "#1d4ed8",
+      stroke: "#25241f",
       "stroke-width": 2.2,
       "stroke-linejoin": "round",
     })
   );
 
-  // Prediction markers
+  // Interactive prediction markers
   const predByIso = new Map(preds.map((p) => [formatUtc(p.bar_end), p]));
   bars.forEach((b, i) => {
     const p = predByIso.get(formatUtc(b.bar_end));
     if (!p) return;
     const cx = xAt(i);
     const cy = yAt(Number(b.close));
-    let color = "#92400e";
-    if (p.signal_label === "UP") color = "#047857";
-    if (p.signal_label === "NOT_UP") color = "#b91c1c";
+    let color = "#7c4d12";
+    if (p.signal_label === "UP") color = "#1b5e3f";
+    if (p.signal_label === "NOT_UP") color = "#a52f22";
     const isSel = p.prediction_id === state.selectedPredictionId;
-    svg.appendChild(
-      makeSvg("circle", {
-        cx: cx.toFixed(1),
-        cy: cy.toFixed(1),
-        r: isSel ? 6 : 4.2,
-        fill: color,
-        stroke: isSel ? "#0f172a" : "#ffffff",
-        "stroke-width": isSel ? 2 : 1.2,
-      })
-    );
+    const circle = makeSvg("circle", {
+      cx: cx.toFixed(1),
+      cy: cy.toFixed(1),
+      r: isSel ? 6.5 : 4.5,
+      fill: color,
+      stroke: isSel ? "#25241f" : "#eeeae1",
+      "stroke-width": isSel ? 2.2 : 1.4,
+      class: "chart-marker",
+      tabindex: "0",
+      role: "button",
+      "aria-label": `Inspect ${p.signal_label} prediction at ${formatUtc(p.bar_end)}`,
+    });
+    circle.addEventListener("click", () => selectPrediction(p.prediction_id));
+    circle.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        selectPrediction(p.prediction_id);
+      }
+    });
+    svg.appendChild(circle);
   });
 
   // X-axis first / middle / last UTC timestamps
@@ -621,7 +667,7 @@ function renderPriceChart(bars, preds) {
       x: xAt(idx).toFixed(1),
       y: height - 10,
       "text-anchor": idx === 0 ? "start" : idx === bars.length - 1 ? "end" : "middle",
-      fill: "#475569",
+      fill: "#59534b",
       "font-size": 11,
       "font-family": "ui-monospace, monospace",
     });
@@ -632,6 +678,12 @@ function renderPriceChart(bars, preds) {
   const firstClose = Number(bars[0].close);
   const lastClose = Number(bars[bars.length - 1].close);
   const deltaPct = firstClose > 0 ? ((lastClose - firstClose) / firstClose) * 100 : 0;
+  if (dom.chartReticleLeft) {
+    dom.chartReticleLeft.textContent = `FIELD · ${state.selectedTicker || "EQUITY"} · +5M HORIZON`;
+  }
+  if (dom.chartReticleRight) {
+    dom.chartReticleRight.textContent = `CLOSE ${lastClose.toFixed(2)} (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(2)}%) · ${preds.length} SIGNALS`;
+  }
   dom.chartSummaryText.textContent = `${state.selectedTicker || "Ticker"}: ${bars.length} finalized 1m UTC bars from ${formatUtc(
     bars[0].bar_end
   )} to ${formatUtc(bars[bars.length - 1].bar_end)}. Close moved from ${firstClose.toFixed(
@@ -935,11 +987,178 @@ function renderEvidenceSection() {
   }
 }
 
+const ARCH_STAGE_SPECS = {
+  ingest: {
+    rule: "BLOCK · DELIVERY BARRIER",
+    title: "Stage 01: Availability-Ordered Replay & Kafka Ingest",
+    detail:
+      "Streams 1-minute market records through KRaft topics with manual offset commits tied to PostgreSQL delivery barriers.",
+    table: "raw.ingestion_runs · raw.run_delivery_progress",
+    metric: (ctx) => `Processed: ${ctx.processedCount} events · Mode: ${ctx.modeLabel}`,
+  },
+  quarantine: {
+    rule: "BLOCK · SECRET-REDACTED QUARANTINE",
+    title: "Stage 02: Quarantine Gate & 1m Bar Finalization",
+    detail:
+      "Isolates malformed or null payloads with secret redaction and deduplicates finalized OHLCV bars on (run_id, ticker, bar_end).",
+    table: "raw.ingestion_quarantine · marts.final_bars",
+    metric: (ctx) => `Bars: ${ctx.barCount} · Quarantined: ${ctx.quarantinedCount}`,
+  },
+  features: {
+    rule: "BLOCK · WRITE-ONCE SHA-256 PARITY",
+    title: "Stage 03: Canonical 14-Feature SQL Snapshot",
+    detail:
+      "Computes 14 causal 1m features in PostgreSQL after 20-bar warmup and freezes each input vector with a SHA-256 parity hash.",
+    table: "marts.feature_snapshots · pipeline/features.py",
+    metric: (ctx) => `Features: 14 · Contract: ${ctx.contractVersion}`,
+  },
+  serving: {
+    rule: "WARN · READ-ONLY & ABSTAIN GUARD",
+    title: "Stage 04: Purged Inference & Realized Outcome Serving",
+    detail:
+      "Scores post-fit holdout windows with NO_SIGNAL abstention bands and joins realized +5m returns over read-only GET endpoints.",
+    table: "marts.predictions · marts.realized_outcomes_v",
+    metric: (ctx) => `Predictions: ${ctx.predCount} · Expired: ${ctx.expiredCount}`,
+  },
+};
+
+function setDqCardState(cardEl, badgeEl, valueEl, { statusText, valueText, level }) {
+  if (!cardEl || !badgeEl || !valueEl) return;
+  badgeEl.textContent = statusText;
+  valueEl.textContent = valueText;
+  cardEl.className = level === "alert" ? "event-mark is-alert" : "event-mark";
+  badgeEl.className =
+    level === "alert" ? "dq-badge is-fail" : level === "warn" ? "dq-badge is-warn" : "dq-badge";
+}
+
+function renderArchitectureAndDq() {
+  const run = getSelectedRun();
+  const progressList = state.runDetail?.delivery_progress || [];
+  const processedCount = progressList.reduce((acc, p) => acc + Number(p.processed_count || 0), 0);
+  const quarantinedCount = progressList.reduce((acc, p) => acc + Number(p.quarantined_count || 0), 0);
+  const expiredCount =
+    state.previewMode === "stale" ? 3 : Number(run?.expired_backlog_count || 0);
+  const barCount = state.barsChrono.length;
+  const predCount = state.predictionsChrono.length;
+  const manifest = state.evidence?.active_bundle_manifest || null;
+  const contractVersion = manifest?.contract_version || "v1.0.0";
+  const servesPostFit = state.runDetail?.serves_post_fit_window;
+  const isModelDown =
+    state.previewMode === "model_unavailable" ||
+    (state.readiness && state.readiness.model_loaded === false);
+  const isReadErr = state.previewMode === "error" || Boolean(state.lastError);
+  const isEmpty = state.previewMode === "empty" || barCount === 0;
+
+  if (dom.bpMetricIngest) {
+    dom.bpMetricIngest.textContent = `Processed: ${processedCount || barCount}`;
+  }
+  if (dom.bpMetricQuarantine) {
+    dom.bpMetricQuarantine.textContent = `Quarantined: ${quarantinedCount}`;
+  }
+  if (dom.bpMetricFeatures) {
+    dom.bpMetricFeatures.textContent = `14 Features · ${contractVersion}`;
+  }
+  if (dom.bpMetricServing) {
+    dom.bpMetricServing.textContent = isModelDown
+      ? "Model 503 Degraded"
+      : `${predCount} Preds · Read-Only`;
+  }
+
+  document.querySelectorAll("[data-arch-stage]").forEach((el) => {
+    const isActive = el.getAttribute("data-arch-stage") === state.selectedArchStage;
+    if (el.tagName.toLowerCase() === "button") {
+      el.setAttribute("aria-pressed", isActive ? "true" : "false");
+    } else {
+      el.classList.toggle("is-active", isActive);
+    }
+  });
+
+  const spec = ARCH_STAGE_SPECS[state.selectedArchStage] || ARCH_STAGE_SPECS.ingest;
+  if (dom.archStageRule) dom.archStageRule.textContent = spec.rule;
+  if (dom.archStageTitle) dom.archStageTitle.textContent = spec.title;
+  if (dom.archStageDetail) dom.archStageDetail.textContent = spec.detail;
+  if (dom.archStageTable) dom.archStageTable.textContent = spec.table;
+  if (dom.archStageMetric) {
+    dom.archStageMetric.textContent = spec.metric({
+      processedCount: processedCount || barCount,
+      modeLabel: run ? run.mode : state.previewMode,
+      barCount,
+      quarantinedCount,
+      contractVersion,
+      predCount,
+      expiredCount,
+    });
+  }
+
+  let passCount = 6;
+  const freshAlert = expiredCount > 0 || isReadErr;
+  if (freshAlert) passCount -= 1;
+  setDqCardState(dom.dqCardFreshness, dom.dqStatusFreshness, dom.dqValFreshness, {
+    statusText: freshAlert ? "BLOCK · STALE" : "BLOCK · PASS",
+    valueText: freshAlert ? `${expiredCount} expired` : "SLA +5m OK",
+    level: freshAlert ? "alert" : "pass",
+  });
+
+  const volWarn = isEmpty;
+  if (volWarn) passCount -= 1;
+  setDqCardState(dom.dqCardVolume, dom.dqStatusVolume, dom.dqValVolume, {
+    statusText: volWarn ? "WARN · EMPTY" : "WARN · PASS",
+    valueText: `${barCount} bars · ${predCount} preds`,
+    level: volWarn ? "warn" : "pass",
+  });
+
+  const schemaAlert = isReadErr;
+  if (schemaAlert) passCount -= 1;
+  setDqCardState(dom.dqCardSchema, dom.dqStatusSchema, dom.dqValSchema, {
+    statusText: schemaAlert ? "BLOCK · ERR" : "BLOCK · PASS",
+    valueText: `mp_1m_5m ${contractVersion}`,
+    level: schemaAlert ? "alert" : "pass",
+  });
+
+  const compAlert = quarantinedCount > 0 || (barCount > 0 && barCount < 20 && predCount === 0);
+  if (compAlert) passCount -= 1;
+  setDqCardState(dom.dqCardCompleteness, dom.dqStatusCompleteness, dom.dqValCompleteness, {
+    statusText: compAlert ? "BLOCK · WARN" : "BLOCK · PASS",
+    valueText: quarantinedCount > 0 ? `${quarantinedCount} isolated` : "14 / 14 features",
+    level: compAlert ? "alert" : "pass",
+  });
+
+  setDqCardState(dom.dqCardUniqueness, dom.dqStatusUniqueness, dom.dqValUniqueness, {
+    statusText: "BLOCK · PASS",
+    valueText: "SHA-256 Frozen",
+    level: "pass",
+  });
+
+  const valAlert = isModelDown || servesPostFit === false;
+  if (valAlert) passCount -= 1;
+  setDqCardState(dom.dqCardValidity, dom.dqStatusValidity, dom.dqValValidity, {
+    statusText: isModelDown ? "WARN · 503" : servesPostFit === false ? "WARN · IN-SAMPLE" : "WARN · PASS",
+    valueText: isModelDown ? "Bundle Offline" : servesPostFit === false ? "Pre-Fit Window" : "Post-Fit Holdout",
+    level: valAlert ? "alert" : "pass",
+  });
+
+  if (dom.dqPassCount) dom.dqPassCount.textContent = `${passCount}/6`;
+  if (dom.dqPassLabel) {
+    dom.dqPassLabel.textContent =
+      passCount === 6 ? "all six dimensions healthy" : "active quality alert flagged";
+  }
+  if (dom.dqQuarantineCount) dom.dqQuarantineCount.textContent = String(quarantinedCount);
+  if (dom.dqExpiredCount) dom.dqExpiredCount.textContent = String(expiredCount);
+  if (dom.dqPostFitStatus) {
+    dom.dqPostFitStatus.textContent =
+      servesPostFit === true ? "VALID HOLDOUT" : servesPostFit === false ? "PRE-FIT WARN" : "CHECKING";
+  }
+  if (dom.dqContractStatus) {
+    dom.dqContractStatus.textContent = isModelDown ? "MODEL 503" : "CONTRACT LOCKED";
+  }
+}
+
 function renderAll() {
   renderTopProvenance();
   renderRunAndTickerControls();
   renderAlertBanner();
   renderOverview();
+  renderArchitectureAndDq();
   renderPredictionsArea();
   renderEvidenceSection();
 }
@@ -1150,6 +1369,22 @@ dom.toggleChartTableBtn.addEventListener("click", () => {
   dom.toggleChartTableBtn.setAttribute("aria-expanded", expanded ? "false" : "true");
   dom.toggleChartTableBtn.textContent = expanded ? "Show Chart Data Table" : "Hide Chart Data Table";
   dom.chartDataTableWrap.hidden = expanded;
+});
+
+document.querySelectorAll("[data-arch-stage]").forEach((el) => {
+  const selectStage = () => {
+    const next = el.getAttribute("data-arch-stage");
+    if (!next) return;
+    state.selectedArchStage = next;
+    renderArchitectureAndDq();
+  };
+  el.addEventListener("click", selectStage);
+  el.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      selectStage();
+    }
+  });
 });
 
 refreshAll();

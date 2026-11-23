@@ -1,0 +1,119 @@
+{
+  "checked_at": "2026-11-17T01:16:54.636367+00:00",
+  "status": "local_preflight_passed_public_deployment_deferred",
+  "target_domain": "mp.arrete.me",
+  "selected_origin": "user_owned_homelab_vps",
+  "public_deployment_reason": "User deferred deployment because homelab server is powered off.",
+  "public_url_verified": false,
+  "dns_changed": false,
+  "local_url": "http://127.0.0.1:8000",
+  "compose_project": "mp-public-demo",
+  "run_id": "mp-arrete-demo-20261117",
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/health/ready",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/runs/mp-arrete-demo-20261117",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/predictions?run_id=mp-arrete-demo-20261117&ticker=MSFT&limit=200",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/evidence",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/predict",
+      "status": 403
+    }
+  ],
+  "ready": {
+    "ready": true,
+    "status": "ready",
+    "db_connected": true,
+    "model_loaded": true,
+    "contract_loaded": true,
+    "reasons": []
+  },
+  "run_detail": {
+    "run": {
+      "run_id": "mp-arrete-demo-20261117",
+      "dataset_id": "fixture_smoke_v1",
+      "mode": "replay",
+      "provenance": "synthetic_fixture",
+      "status": "completed",
+      "logical_as_of": "2025-01-15T15:15:15Z",
+      "dataset_end_at": "2025-01-15T15:15:00Z",
+      "worker_status": "idle",
+      "last_prepared_bar_end": "2025-01-15T15:15:00Z",
+      "last_predicted_bar_end": "2025-01-15T15:15:00Z",
+      "predictions_written": 10,
+      "expired_backlog_count": 0,
+      "last_compute_duration_ms": 2.2213
+    },
+    "delivery_progress": [
+      {
+        "topic": "raw.market.bars",
+        "kafka_partition": 0,
+        "last_kafka_offset": 43,
+        "last_available_at": "2025-01-15T15:15:05Z",
+        "processed_count": 44,
+        "quarantined_count": 0,
+        "status": "active"
+      },
+      {
+        "topic": "raw.market.bars",
+        "kafka_partition": 1,
+        "last_kafka_offset": 44,
+        "last_available_at": "2025-01-15T15:15:05Z",
+        "processed_count": 45,
+        "quarantined_count": 0,
+        "status": "active"
+      }
+    ],
+    "fit_information_end": "2025-01-15T15:06:15Z",
+    "serves_post_fit_window": true
+  },
+  "bootstrap_report": "reports/verification/mp_arrete_bootstrap_20261117.json",
+  "scope": "Fresh local export, synthetic fixture, new state and bundle; not a test on the homelab or public hostname.",
+  "dbt": {
+    "models_passed": 11,
+    "tests_passed": 116
+  },
+  "browser": {
+    "verified": true,
+    "url": "http://127.0.0.1:8000/",
+    "ticker": "MSFT",
+    "mode": "Live API Data",
+    "predictions_visible": 10,
+    "frozen_features_visible": 14,
+    "run_id_visible": "mp-arrete-demo-20261117"
+  },
+  "model_bundle_id": "mp_1m_5m_price_v1_fixture_smoke_v1_6ae4ef5a",
+  "api_worker_image": {
+    "tag": "marketpulseai-api:mp-arrete-4fd6caf-20261117",
+    "image_id": "sha256:e4ef1a2e52d4b36f93845f45353bb04f745bae56f88116447cc444641b0e505c"
+  },
+  "deployment_archive": {
+    "filename": "marketpulseai-mp-arrete-4fd6caf-20261117.tar.gz",
+    "sha256": "e64e36c0b8df686902a6a90d10e96c03c08f9ef90686d7cdfe6319389b2510f5",
+    "bytes": 2734598,
+    "includes_secrets": false,
+    "includes_private_dataset": false,
+    "scope": "Source and synthetic model bundle; Docker images and runtime volumes are not included."
+  }
+}
