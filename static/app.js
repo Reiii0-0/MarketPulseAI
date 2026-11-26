@@ -18,6 +18,8 @@ const state = {
   playTimer: null,
   pollTimer: null,
   previewMode: "live",
+  selectedArchStage: "ingest",
+  activeDemoStep: "horizon",
   lastError: null,
 };
 
@@ -42,6 +44,7 @@ const dom = {
   speedSelect: document.getElementById("speedSelect"),
   playbackTimestampLabel: document.getElementById("playbackTimestampLabel"),
   statePreviewSelect: document.getElementById("statePreviewSelect"),
+  demoGuideCaption: document.getElementById("demoGuideCaption"),
   globalAlertBanner: document.getElementById("globalAlertBanner"),
   globalAlertTitle: document.getElementById("globalAlertTitle"),
   globalAlertMessage: document.getElementById("globalAlertMessage"),
@@ -62,6 +65,7 @@ const dom = {
   overviewEmptyBody: document.getElementById("overviewEmptyBody"),
   chartFigure: document.getElementById("chartFigure"),
   priceChartSvg: document.getElementById("priceChartSvg"),
+  chartSelectedFocus: document.getElementById("chartSelectedFocus"),
   chartSummaryText: document.getElementById("chartSummaryText"),
   toggleChartTableBtn: document.getElementById("toggleChartTableBtn"),
   chartDataTableWrap: document.getElementById("chartDataTableWrap"),
@@ -86,6 +90,7 @@ const dom = {
   linFitEnd: document.getElementById("linFitEnd"),
   linComputeMs: document.getElementById("linComputeMs"),
   linOutcomeReason: document.getElementById("linOutcomeReason"),
+  linComputeReason: document.getElementById("linComputeReason"),
   snapshotFeatureTableBody: document.getElementById("snapshotFeatureTableBody"),
   evidenceNotes: document.getElementById("evidenceNotes"),
   evidenceStatusBadge: document.getElementById("evidenceStatusBadge"),
@@ -105,6 +110,42 @@ const dom = {
   evComparatorText: document.getElementById("evComparatorText"),
   evidenceFoldsBody: document.getElementById("evidenceFoldsBody"),
   evidenceCalibrationBody: document.getElementById("evidenceCalibrationBody"),
+  chartReticleLeft: document.getElementById("chartReticleLeft"),
+  chartReticleRight: document.getElementById("chartReticleRight"),
+  bpMetricIngest: document.getElementById("bpMetricIngest"),
+  bpMetricQuarantine: document.getElementById("bpMetricQuarantine"),
+  bpMetricFeatures: document.getElementById("bpMetricFeatures"),
+  bpMetricServing: document.getElementById("bpMetricServing"),
+  archStageRule: document.getElementById("archStageRule"),
+  archStageTitle: document.getElementById("archStageTitle"),
+  archStageDetail: document.getElementById("archStageDetail"),
+  archStageLiveTrace: document.getElementById("archStageLiveTrace"),
+  archStageTable: document.getElementById("archStageTable"),
+  archStageMetric: document.getElementById("archStageMetric"),
+  dqPassCount: document.getElementById("dqPassCount"),
+  dqPassLabel: document.getElementById("dqPassLabel"),
+  dqCardFreshness: document.getElementById("dqCardFreshness"),
+  dqStatusFreshness: document.getElementById("dqStatusFreshness"),
+  dqValFreshness: document.getElementById("dqValFreshness"),
+  dqCardVolume: document.getElementById("dqCardVolume"),
+  dqStatusVolume: document.getElementById("dqStatusVolume"),
+  dqValVolume: document.getElementById("dqValVolume"),
+  dqCardSchema: document.getElementById("dqCardSchema"),
+  dqStatusSchema: document.getElementById("dqStatusSchema"),
+  dqValSchema: document.getElementById("dqValSchema"),
+  dqCardCompleteness: document.getElementById("dqCardCompleteness"),
+  dqStatusCompleteness: document.getElementById("dqStatusCompleteness"),
+  dqValCompleteness: document.getElementById("dqValCompleteness"),
+  dqCardUniqueness: document.getElementById("dqCardUniqueness"),
+  dqStatusUniqueness: document.getElementById("dqStatusUniqueness"),
+  dqValUniqueness: document.getElementById("dqValUniqueness"),
+  dqCardValidity: document.getElementById("dqCardValidity"),
+  dqStatusValidity: document.getElementById("dqStatusValidity"),
+  dqValValidity: document.getElementById("dqValValidity"),
+  dqQuarantineCount: document.getElementById("dqQuarantineCount"),
+  dqExpiredCount: document.getElementById("dqExpiredCount"),
+  dqPostFitStatus: document.getElementById("dqPostFitStatus"),
+  dqContractStatus: document.getElementById("dqContractStatus"),
 };
 
 function clearNode(node) {
@@ -129,26 +170,26 @@ function makeSvg(tag, attrs = {}) {
 }
 
 function formatUtc(isoValue) {
-  if (!isoValue) return "—";
+  if (!isoValue) return "--";
   const d = new Date(isoValue);
   if (Number.isNaN(d.getTime())) return String(isoValue);
   return d.toISOString().replace(".000Z", "Z");
 }
 
 function formatShortTime(isoValue) {
-  if (!isoValue) return "—";
+  if (!isoValue) return "--";
   const d = new Date(isoValue);
   if (Number.isNaN(d.getTime())) return String(isoValue);
   return d.toISOString().slice(11, 19) + "Z";
 }
 
 function fmtNum(val, digits = 4) {
-  if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "--";
   return Number(val).toFixed(digits);
 }
 
 function fmtPct(val, digits = 1) {
-  if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "--";
   return `${(Number(val) * 100).toFixed(digits)}%`;
 }
 
@@ -204,7 +245,7 @@ function renderTopProvenance() {
   const manifest = evidence?.active_bundle_manifest || null;
   const contractId = manifest?.contract_id || "mp_1m_5m_price_v1";
   const contractVersion = manifest?.contract_version || "1.0.0";
-  dom.contractHeaderText.textContent = `Contract: ${contractId} v${contractVersion} · 1m UTC bars, +5m horizon`;
+  dom.contractHeaderText.textContent = `Contract: ${contractId} v${contractVersion} (1m UTC bars, +5m horizon)`;
 
   if (run) {
     dom.datasetModeBadge.textContent = `${run.mode.toUpperCase()} (${run.provenance})`;
@@ -215,8 +256,8 @@ function renderTopProvenance() {
   } else {
     dom.datasetModeBadge.textContent = isPreview ? `PREVIEW (${state.previewMode})` : "No Run Loaded";
     dom.datasetModeBadge.className = "badge badge-neutral";
-    dom.logicalClockValue.textContent = "—";
-    dom.datasetEndValue.textContent = "—";
+    dom.logicalClockValue.textContent = "Pending";
+    dom.datasetEndValue.textContent = "Pending";
   }
 
   const realValidated = Boolean(evidence?.real_market_validated);
@@ -228,9 +269,10 @@ function renderTopProvenance() {
     dom.realMarketGateBadge.textContent = "Real Market: Unavailable";
     dom.realMarketGateBadge.className = "badge badge-warn";
     dom.syntheticBanner.hidden = false;
-    dom.syntheticBannerTitle.textContent = "Synthetic / Smoke Evidence Only";
-    dom.syntheticBannerBody.textContent =
-      evidence?.notes ||
+    dom.syntheticBannerTitle.textContent = document.body.dataset.demoMode === "static" ? "Recorded synthetic replay" : "Synthetic / Smoke Evidence Only:";
+    dom.syntheticBannerBody.textContent = document.body.dataset.demoMode === "static"
+      ? "Explore recorded decisions and inputs. Fixture scores demonstrate pipeline behavior, not trading performance."
+      : evidence?.notes ||
       "Real-market ~60-session evaluation has not been run yet; fixture metrics verify engineering correctness only.";
   }
 
@@ -266,7 +308,7 @@ function renderRunAndTickerControls() {
       const opt = makeEl(
         "option",
         "",
-        `${r.run_id} · ${r.dataset_id} (${r.mode}, ${r.predictions_written} preds)`
+        `${r.run_id} (${r.dataset_id}, ${r.mode}, ${r.predictions_written} preds)`
       );
       opt.value = r.run_id;
       if (r.run_id === currentRunId) opt.selected = true;
@@ -303,8 +345,17 @@ function renderRunAndTickerControls() {
 
   const visibleBars = getEffectiveBars();
   dom.playbackTimestampLabel.textContent = visibleBars.length
-    ? `${formatUtc(visibleBars[visibleBars.length - 1].bar_end)} (${visibleBars.length}/${state.barsChrono.length} bars)`
-    : "—";
+    ? `${formatShortTime(visibleBars[visibleBars.length - 1].bar_end)} (${visibleBars.length}/${state.barsChrono.length} bars)`
+    : "Pending";
+
+  if (dom.statePreviewSelect && dom.statePreviewSelect.value !== state.previewMode) {
+    dom.statePreviewSelect.value = state.previewMode;
+  }
+
+  document.querySelectorAll("[data-demo-step]").forEach((btn) => {
+    const step = btn.getAttribute("data-demo-step");
+    btn.setAttribute("aria-pressed", step === state.activeDemoStep ? "true" : "false");
+  });
 }
 
 function renderAlertBanner() {
@@ -371,7 +422,6 @@ function renderOverview() {
   const visiblePreds = mode === "empty" || mode === "error" ? [] : getEffectivePredictions(visibleBars);
   const run = getSelectedRun();
 
-  // Window check & freshness badges
   const servesPostFit = state.runDetail?.serves_post_fit_window;
   if (servesPostFit === true) {
     dom.postFitBadge.textContent = "Post-Fit Window: Valid (Holdout)";
@@ -380,7 +430,7 @@ function renderOverview() {
     dom.postFitBadge.textContent = "In-Sample Warning (Before Fit End)";
     dom.postFitBadge.className = "badge badge-warn";
   } else {
-    dom.postFitBadge.textContent = "Window Check: Unknown";
+    dom.postFitBadge.textContent = "Window Check: Pending";
     dom.postFitBadge.className = "badge badge-neutral";
   }
 
@@ -406,42 +456,41 @@ function renderOverview() {
         ? "Retry once the API and PostgreSQL database respond to /api/v1/health/ready."
         : "Run the replay producer, consumer, and single prediction worker (or select another run/ticker) to inspect canonical 1m bars.";
 
-    dom.kpiSignal.textContent = "—";
+    dom.kpiSignal.textContent = "None";
     dom.kpiSignal.className = "metric-value";
-    dom.kpiProbUp.textContent = "—";
-    dom.kpiProbNotUp.textContent = "P(NOT_UP): —";
-    dom.kpiCoverage.textContent = "—";
-    dom.kpiAbstainCount.textContent = "NO_SIGNAL: —";
-    dom.kpiAccuracy.textContent = "—";
-    dom.kpiOutcomeBreakdown.textContent = "Realized: 0 · Pending: 0 · Unavail: 0 · Exp: 0";
+    dom.kpiSignalSub.textContent = "Waiting for scored bars";
+    dom.kpiProbUp.textContent = "--";
+    dom.kpiProbNotUp.textContent = "P(NOT_UP): --";
+    dom.kpiCoverage.textContent = "--";
+    dom.kpiAbstainCount.textContent = "NO_SIGNAL abstained: 0";
+    dom.kpiAccuracy.textContent = "--";
+    dom.kpiOutcomeBreakdown.textContent = "Realized 0, Pending 0, Unavail 0, Exp 0";
     return;
   }
 
   dom.overviewEmpty.hidden = true;
   dom.chartFigure.hidden = false;
 
-  const latestPred = visiblePreds.length ? visiblePreds[visiblePreds.length - 1] : null;
+  const latestPred = visiblePreds.find((prediction) => prediction.prediction_id === state.selectedPredictionId) || (visiblePreds.length ? visiblePreds[visiblePreds.length - 1] : null);
   if (latestPred) {
     dom.kpiSignal.textContent = `${latestPred.signal_label} (${latestPred.confidence_tier})`;
-    dom.kpiSignal.className = `metric-value ${
-      latestPred.signal_label === "UP"
-        ? "mono"
-        : ""
-    }`;
+    dom.kpiSignal.className = "metric-value";
     dom.kpiSignalSub.textContent =
       latestPred.signal_label === "NO_SIGNAL"
-        ? `Abstained near 0.50 · underlying class: ${latestPred.predicted_direction}`
-        : `Binary contract class: ${latestPred.predicted_direction} · status: ${latestPred.outcome_status}`;
+        ? `Abstained near 0.50; binary class: ${latestPred.predicted_direction}`
+        : `Target class: ${latestPred.predicted_direction}, outcome: ${latestPred.outcome_status}`;
     dom.kpiProbUp.textContent = fmtPct(latestPred.probability_up, 2);
     dom.kpiProbNotUp.textContent = `P(NOT_UP): ${fmtPct(latestPred.probability_not_up, 2)}`;
   } else {
-    dom.kpiSignal.textContent = mode === "model_unavailable" ? "UNAVAILABLE" : "No Signal Yet";
+    dom.kpiSignal.textContent = mode === "model_unavailable" ? "UNAVAILABLE" : "Bars Only (0 Preds)";
     dom.kpiSignalSub.textContent =
       mode === "model_unavailable"
-        ? "Model bundle missing — bars finalized without predictions"
+        ? "Model bundle missing; finalized bars remain readable"
+        : state.predictionsChrono.length === 0
+        ? `No scored predictions stored for ${state.selectedTicker || "ticker"} in this smoke run`
         : "Warm-up requires 20 contiguous 1m bars before scoring";
-    dom.kpiProbUp.textContent = "—";
-    dom.kpiProbNotUp.textContent = "P(NOT_UP): —";
+    dom.kpiProbUp.textContent = "--";
+    dom.kpiProbNotUp.textContent = "P(NOT_UP): --";
   }
 
   const totalP = visiblePreds.length;
@@ -459,13 +508,13 @@ function renderOverview() {
   );
   const timelyCorrect = timelySignaledRealized.filter((p) => p.was_correct === true).length;
 
-  dom.kpiCoverage.textContent = totalP > 0 ? `${fmtPct(signaledP / totalP, 1)} (${signaledP}/${totalP})` : "—";
+  dom.kpiCoverage.textContent = totalP > 0 ? `${fmtPct(signaledP / totalP, 1)} (${signaledP}/${totalP})` : "--";
   dom.kpiAbstainCount.textContent = `NO_SIGNAL abstained: ${noSig}`;
   dom.kpiAccuracy.textContent =
     timelySignaledRealized.length > 0
       ? `${fmtPct(timelyCorrect / timelySignaledRealized.length, 1)} (${timelyCorrect}/${timelySignaledRealized.length})`
       : "Pending maturity";
-  dom.kpiOutcomeBreakdown.textContent = `Realized: ${realized} · Pending: ${pending} · Unavail: ${unavail} · Exp: ${expired}`;
+  dom.kpiOutcomeBreakdown.textContent = `Realized ${realized}, Pending ${pending}, Unavail ${unavail}, Exp ${expired}`;
 
   renderPriceChart(visibleBars, visiblePreds);
   renderChartDataTable(visibleBars, visiblePreds);
@@ -475,12 +524,12 @@ function renderPriceChart(bars, preds) {
   const svg = dom.priceChartSvg;
   clearNode(svg);
 
-  const width = 920;
-  const height = 300;
+  const width = 960;
+  const height = 240;
   const padL = 62;
-  const padR = 24;
-  const padT = 20;
-  const padB = 34;
+  const padR = 54;
+  const padT = 26;
+  const padB = 30;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -491,16 +540,28 @@ function renderPriceChart(bars, preds) {
     minP -= 0.5;
     maxP += 0.5;
   } else {
-    const margin = (maxP - minP) * 0.08;
+    const margin = (maxP - minP) * 0.12;
     minP -= margin;
     maxP += margin;
   }
 
-  const xAt = (idx) =>
-    bars.length === 1 ? padL + plotW / 2 : padL + (idx / (bars.length - 1)) * plotW;
+  const firstMs = Date.parse(bars[0].bar_end);
+  const lastBarMs = Date.parse(bars[bars.length - 1].bar_end);
+  const selectedPred = preds.find((p) => p.prediction_id === state.selectedPredictionId) || null;
+  let axisMaxMs = lastBarMs;
+  if (selectedPred && selectedPred.target_at) {
+    const tgtMs = Date.parse(selectedPred.target_at);
+    if (!Number.isNaN(tgtMs) && tgtMs > lastBarMs) {
+      axisMaxMs = Math.min(tgtMs, lastBarMs + 10 * 60 * 1000);
+    }
+  }
+  const timeSpanMs = Math.max(60 * 1000, axisMaxMs - firstMs);
+  const xAtMs = (ms) => padL + ((ms - firstMs) / timeSpanMs) * plotW;
+  const xAtBar = (b, idx) =>
+    bars.length === 1 && axisMaxMs === firstMs ? padL + plotW / 2 : xAtMs(Date.parse(b.bar_end));
   const yAt = (price) => padT + ((maxP - price) / (maxP - minP)) * plotH;
 
-  // Horizontal grid + Y labels
+  // Horizontal gridlines & left Y price scale
   for (let i = 0; i <= 4; i++) {
     const frac = i / 4;
     const y = padT + frac * plotH;
@@ -511,7 +572,7 @@ function renderPriceChart(bars, preds) {
         y1: y.toFixed(1),
         x2: width - padR,
         y2: y.toFixed(1),
-        stroke: "#e2e8f0",
+        stroke: "#d0cabe",
         "stroke-width": 1,
       })
     );
@@ -519,125 +580,335 @@ function renderPriceChart(bars, preds) {
       x: padL - 8,
       y: (y + 4).toFixed(1),
       "text-anchor": "end",
-      fill: "#475569",
-      "font-size": 11,
+      fill: "#59534b",
+      "font-size": 12,
       "font-family": "ui-monospace, monospace",
     });
     lbl.textContent = pVal.toFixed(2);
     svg.appendChild(lbl);
   }
 
-  // Highlight currently inspected prediction bar_end and target_at if within chart
-  const barIdxByIso = new Map(bars.map((b, i) => [formatUtc(b.bar_end), i]));
-  const selectedPred = preds.find((p) => p.prediction_id === state.selectedPredictionId);
+  // Forward pending horizon shading if X-axis extends past last finalized bar
+  if (axisMaxMs > lastBarMs) {
+    const xLast = xAtMs(lastBarMs);
+    svg.appendChild(
+      makeSvg("rect", {
+        x: xLast.toFixed(1),
+        y: padT,
+        width: Math.max(2, padL + plotW - xLast).toFixed(1),
+        height: plotH,
+        fill: "#e3ded2",
+        opacity: "0.65",
+      })
+    );
+  }
+
+  // Highlight selected +5m horizon proof window and entry reference line
+  const barByIso = new Map(bars.map((b) => [formatUtc(b.bar_end), b]));
   if (selectedPred) {
-    const decIdx = barIdxByIso.get(formatUtc(selectedPred.bar_end));
-    if (decIdx !== undefined) {
-      const dx = xAt(decIdx);
+    const decBar = barByIso.get(formatUtc(selectedPred.bar_end)) || null;
+    const decMs = Date.parse(selectedPred.bar_end);
+    const tgtMs = Date.parse(selectedPred.target_at);
+    if (!Number.isNaN(decMs) && !Number.isNaN(tgtMs)) {
+      const dx = xAtMs(decMs);
+      const tx = Math.min(width - padR, xAtMs(tgtMs));
+      const boxFill =
+        selectedPred.signal_label === "UP"
+          ? "#1b5e3f"
+          : selectedPred.signal_label === "NOT_UP"
+          ? "#a52f22"
+          : "#7c4d12";
+
+      svg.appendChild(
+        makeSvg("rect", {
+          x: Math.min(dx, tx).toFixed(1),
+          y: padT,
+          width: Math.max(4, Math.abs(tx - dx)).toFixed(1),
+          height: plotH,
+          fill: boxFill,
+          opacity: "0.10",
+        })
+      );
+
       svg.appendChild(
         makeSvg("line", {
           x1: dx.toFixed(1),
           y1: padT,
           x2: dx.toFixed(1),
           y2: height - padB,
-          stroke: "#0f172a",
-          "stroke-width": 1.5,
+          stroke: "#25241f",
+          "stroke-width": 1.4,
           "stroke-dasharray": "4 3",
         })
       );
-      const tgtIdx = barIdxByIso.get(formatUtc(selectedPred.target_at));
-      if (tgtIdx !== undefined) {
-        const tx = xAt(tgtIdx);
+
+      svg.appendChild(
+        makeSvg("line", {
+          x1: tx.toFixed(1),
+          y1: padT,
+          x2: tx.toFixed(1),
+          y2: height - padB,
+          stroke: boxFill,
+          "stroke-width": 1.3,
+          "stroke-dasharray": "2 3",
+        })
+      );
+
+      if (decBar) {
+        const decY = yAt(Number(decBar.close));
         svg.appendChild(
-          makeSvg("rect", {
-            x: Math.min(dx, tx).toFixed(1),
-            y: padT,
-            width: Math.max(2, Math.abs(tx - dx)).toFixed(1),
-            height: plotH,
-            fill: "#3730a3",
-            opacity: "0.08",
+          makeSvg("line", {
+            x1: dx.toFixed(1),
+            y1: decY.toFixed(1),
+            x2: tx.toFixed(1),
+            y2: decY.toFixed(1),
+            stroke: boxFill,
+            "stroke-width": 1.25,
+            "stroke-dasharray": "5 3",
           })
         );
+
+        const tgtBar = barByIso.get(formatUtc(selectedPred.target_at)) || null;
+        if (tgtBar) {
+          const tgtY = yAt(Number(tgtBar.close));
+          svg.appendChild(
+            makeSvg("line", {
+              x1: tx.toFixed(1),
+              y1: decY.toFixed(1),
+              x2: tx.toFixed(1),
+              y2: tgtY.toFixed(1),
+              stroke: boxFill,
+              "stroke-width": 2,
+            })
+          );
+          svg.appendChild(
+            makeSvg("circle", {
+              cx: tx.toFixed(1),
+              cy: tgtY.toFixed(1),
+              r: 3.5,
+              fill: "#eeeae1",
+              stroke: boxFill,
+              "stroke-width": 2,
+            })
+          );
+        }
       }
+
+      const tagText =
+        selectedPred.outcome_status === "realized" && selectedPred.return_5m !== null
+          ? `+5m: ${selectedPred.actual_direction} (${fmtPct(selectedPred.return_5m, 2)})`
+          : `+5m Horizon (${formatShortTime(selectedPred.target_at)})`;
+      const pillW = Math.min(200, Math.max(125, tagText.length * 7.2));
+      const pillX = Math.max(padL + 4, Math.min(width - padR - pillW - 4, (dx + tx) / 2 - pillW / 2));
+      svg.appendChild(
+        makeSvg("rect", {
+          x: pillX.toFixed(1),
+          y: (padT + 4).toFixed(1),
+          width: pillW.toFixed(1),
+          height: 20,
+          rx: 2,
+          fill: "#f5f2eb",
+          stroke: boxFill,
+          "stroke-width": 1,
+        })
+      );
+      const pillLbl = makeSvg("text", {
+        x: (pillX + pillW / 2).toFixed(1),
+        y: (padT + 17.5).toFixed(1),
+        "text-anchor": "middle",
+        fill: boxFill,
+        "font-size": 11,
+        "font-weight": "700",
+        "font-family": "ui-monospace, monospace",
+      });
+      pillLbl.textContent = tagText;
+      svg.appendChild(pillLbl);
     }
   }
 
-  // Subtle high-low wicks per bar
+  // Subtle close price area fill
+  if (bars.length > 1) {
+    const baseY = (height - padB).toFixed(1);
+    const areaPts = [
+      `${xAtBar(bars[0], 0).toFixed(1)},${baseY}`,
+      ...bars.map((b, i) => `${xAtBar(b, i).toFixed(1)},${yAt(Number(b.close)).toFixed(1)}`),
+      `${xAtBar(bars[bars.length - 1], bars.length - 1).toFixed(1)},${baseY}`,
+    ].join(" ");
+    svg.appendChild(
+      makeSvg("polygon", {
+        points: areaPts,
+        fill: "#25241f",
+        opacity: "0.05",
+      })
+    );
+  }
+
+  // High-low wicks per bar
   bars.forEach((b, i) => {
-    const x = xAt(i);
+    const x = xAtBar(b, i);
     svg.appendChild(
       makeSvg("line", {
         x1: x.toFixed(1),
         y1: yAt(Number(b.high)).toFixed(1),
         x2: x.toFixed(1),
         y2: yAt(Number(b.low)).toFixed(1),
-        stroke: "#cbd5e1",
-        "stroke-width": 1.5,
+        stroke: "#b5afa2",
+        "stroke-width": 1.4,
       })
     );
   });
 
   // Close polyline
   const polyPoints = bars
-    .map((b, i) => `${xAt(i).toFixed(1)},${yAt(Number(b.close)).toFixed(1)}`)
+    .map((b, i) => `${xAtBar(b, i).toFixed(1)},${yAt(Number(b.close)).toFixed(1)}`)
     .join(" ");
   svg.appendChild(
     makeSvg("polyline", {
       points: polyPoints,
       fill: "none",
-      stroke: "#1d4ed8",
+      stroke: "#25241f",
       "stroke-width": 2.2,
       "stroke-linejoin": "round",
     })
   );
 
-  // Prediction markers
+  // Latest finalized price callout on right edge
+  const lastB = bars[bars.length - 1];
+  const lastCloseVal = Number(lastB.close);
+  const lastY = yAt(lastCloseVal);
+  svg.appendChild(
+    makeSvg("rect", {
+      x: (width - padR + 4).toFixed(1),
+      y: (lastY - 9).toFixed(1),
+      width: 48,
+      height: 18,
+      rx: 2,
+      fill: "#25241f",
+    })
+  );
+  const lastLbl = makeSvg("text", {
+    x: (width - padR + 28).toFixed(1),
+    y: (lastY + 3.5).toFixed(1),
+    "text-anchor": "middle",
+    fill: "#eeeae1",
+    "font-size": 11,
+    "font-weight": "700",
+    "font-family": "ui-monospace, monospace",
+  });
+  lastLbl.textContent = lastCloseVal.toFixed(2);
+  svg.appendChild(lastLbl);
+
+  // Interactive prediction markers
   const predByIso = new Map(preds.map((p) => [formatUtc(p.bar_end), p]));
   bars.forEach((b, i) => {
     const p = predByIso.get(formatUtc(b.bar_end));
     if (!p) return;
-    const cx = xAt(i);
+    const cx = xAtBar(b, i);
     const cy = yAt(Number(b.close));
-    let color = "#92400e";
-    if (p.signal_label === "UP") color = "#047857";
-    if (p.signal_label === "NOT_UP") color = "#b91c1c";
+    let color = "#7c4d12";
+    let fillColor = "#eeeae1";
+    if (p.signal_label === "UP") {
+      color = "#1b5e3f";
+      fillColor = "#1b5e3f";
+    } else if (p.signal_label === "NOT_UP") {
+      color = "#a52f22";
+      fillColor = "#a52f22";
+    }
     const isSel = p.prediction_id === state.selectedPredictionId;
-    svg.appendChild(
-      makeSvg("circle", {
-        cx: cx.toFixed(1),
-        cy: cy.toFixed(1),
-        r: isSel ? 6 : 4.2,
-        fill: color,
-        stroke: isSel ? "#0f172a" : "#ffffff",
-        "stroke-width": isSel ? 2 : 1.2,
-      })
-    );
+    if (isSel) {
+      svg.appendChild(
+        makeSvg("circle", {
+          cx: cx.toFixed(1),
+          cy: cy.toFixed(1),
+          r: 10.5,
+          fill: "none",
+          stroke: color,
+          "stroke-width": 1.4,
+          "stroke-dasharray": "2.5 2",
+        })
+      );
+    }
+    const circle = makeSvg("circle", {
+      cx: cx.toFixed(1),
+      cy: cy.toFixed(1),
+      r: isSel ? 6.5 : 4.8,
+      fill: fillColor,
+      stroke: isSel ? "#25241f" : color === "#7c4d12" ? "#7c4d12" : "#eeeae1",
+      "stroke-width": isSel ? 2.2 : color === "#7c4d12" ? 2.2 : 1.5,
+      class: "chart-marker",
+      tabindex: "0",
+      role: "button",
+      "aria-label": `Inspect ${p.signal_label} prediction at ${formatUtc(p.bar_end)}`,
+    });
+    circle.addEventListener("click", () => selectPrediction(p.prediction_id));
+    circle.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        selectPrediction(p.prediction_id);
+      }
+    });
+    svg.appendChild(circle);
   });
 
-  // X-axis first / middle / last UTC timestamps
+  // X-axis first, middle, last bar UTC timestamps
   const xTickIndices =
     bars.length <= 2 ? [0, bars.length - 1] : [0, Math.floor((bars.length - 1) / 2), bars.length - 1];
   for (const idx of new Set(xTickIndices)) {
     const lbl = makeSvg("text", {
-      x: xAt(idx).toFixed(1),
-      y: height - 10,
-      "text-anchor": idx === 0 ? "start" : idx === bars.length - 1 ? "end" : "middle",
-      fill: "#475569",
-      "font-size": 11,
+      x: xAtBar(bars[idx], idx).toFixed(1),
+      y: height - 9,
+      "text-anchor": idx === 0 ? "start" : idx === bars.length - 1 && axisMaxMs === lastBarMs ? "end" : "middle",
+      fill: "#59534b",
+      "font-size": 12,
       "font-family": "ui-monospace, monospace",
     });
     lbl.textContent = formatShortTime(bars[idx].bar_end);
     svg.appendChild(lbl);
   }
+  if (axisMaxMs > lastBarMs && selectedPred) {
+    const tgtTick = makeSvg("text", {
+      x: Math.min(width - padR, xAtMs(axisMaxMs)).toFixed(1),
+      y: height - 9,
+      "text-anchor": "end",
+      fill: "#a52f22",
+      "font-size": 12,
+      "font-family": "ui-monospace, monospace",
+    });
+    tgtTick.textContent = `${formatShortTime(selectedPred.target_at)} (+5m)`;
+    svg.appendChild(tgtTick);
+  }
 
   const firstClose = Number(bars[0].close);
-  const lastClose = Number(bars[bars.length - 1].close);
-  const deltaPct = firstClose > 0 ? ((lastClose - firstClose) / firstClose) * 100 : 0;
+  const deltaPct = firstClose > 0 ? ((lastCloseVal - firstClose) / firstClose) * 100 : 0;
+  if (dom.chartReticleLeft) {
+    dom.chartReticleLeft.textContent = `FIELD · ${state.selectedTicker || "EQUITY"} · +5M HORIZON`;
+  }
+  if (dom.chartReticleRight) {
+    dom.chartReticleRight.textContent = `CLOSE ${lastCloseVal.toFixed(2)} (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(2)}%) · ${preds.length} SIGNALS`;
+  }
+  if (dom.chartSelectedFocus) {
+    if (selectedPred) {
+      const decBarMatch = barByIso.get(formatUtc(selectedPred.bar_end));
+      const decCloseStr = decBarMatch ? ` @ ${Number(decBarMatch.close).toFixed(2)}` : "";
+      const outText =
+        selectedPred.outcome_status === "realized" && selectedPred.return_5m !== null
+          ? `Realized ${selectedPred.actual_direction} (${fmtPct(selectedPred.return_5m, 3)})`
+          : `${selectedPred.outcome_status} (${selectedPred.outcome_reason || "awaiting +5m bar"})`;
+      dom.chartSelectedFocus.textContent = `Locked ${formatShortTime(selectedPred.bar_end)}${decCloseStr} -> +5m ${formatShortTime(
+        selectedPred.target_at
+      )} | ${selectedPred.signal_label} P(UP)=${fmtPct(selectedPred.probability_up, 1)} | ${outText}`;
+    } else {
+      dom.chartSelectedFocus.textContent =
+        preds.length > 0
+          ? "Click any forecast marker to lock onto its +5m horizon window."
+          : `No forecast predictions scored for ${state.selectedTicker || "this ticker"} inside current window.`;
+    }
+  }
   dom.chartSummaryText.textContent = `${state.selectedTicker || "Ticker"}: ${bars.length} finalized 1m UTC bars from ${formatUtc(
     bars[0].bar_end
   )} to ${formatUtc(bars[bars.length - 1].bar_end)}. Close moved from ${firstClose.toFixed(
     2
-  )} to ${lastClose.toFixed(2)} (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(
+  )} to ${lastCloseVal.toFixed(2)} (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(
     2
   )}%), with ${preds.length} immutable prediction markers shown.`;
 }
@@ -655,7 +926,7 @@ function renderChartDataTable(bars, preds) {
     tr.appendChild(makeEl("td", "mono", fmtNum(b.low, 2)));
     tr.appendChild(makeEl("td", "mono", fmtNum(b.close, 2)));
     tr.appendChild(makeEl("td", "mono", String(b.volume)));
-    tr.appendChild(makeEl("td", "mono", p ? `${p.signal_label} (${fmtPct(p.probability_up, 1)})` : "—"));
+    tr.appendChild(makeEl("td", "mono", p ? `${p.signal_label} (${fmtPct(p.probability_up, 1)})` : "--"));
     dom.chartDataTableBody.appendChild(tr);
   }
 }
@@ -664,6 +935,7 @@ async function selectPrediction(predictionId) {
   state.selectedPredictionId = predictionId;
   renderPredictionsArea();
   renderOverview();
+  renderArchitectureAndDq();
 
   if (!predictionId) return;
   if (!state.predictionDetailsById.has(predictionId)) {
@@ -671,6 +943,8 @@ async function selectPrediction(predictionId) {
     if (res.ok && res.payload) {
       state.predictionDetailsById.set(predictionId, res.payload);
       renderPredictionsArea();
+      renderArchitectureAndDq();
+      renderArchitectureAndDq();
     }
   }
 }
@@ -684,7 +958,10 @@ function renderPredictionsArea() {
     !state.selectedPredictionId ||
     !visiblePreds.some((p) => p.prediction_id === state.selectedPredictionId)
   ) {
-    state.selectedPredictionId = visiblePreds.length
+    const latestRealized = [...visiblePreds].reverse().find((p) => p.outcome_status === "realized");
+    state.selectedPredictionId = latestRealized
+      ? latestRealized.prediction_id
+      : visiblePreds.length
       ? visiblePreds[visiblePreds.length - 1].prediction_id
       : null;
   }
@@ -693,7 +970,11 @@ function renderPredictionsArea() {
   const descPreds = [...visiblePreds].reverse();
   if (!descPreds.length) {
     const tr = document.createElement("tr");
-    const td = makeEl("td", "", "No predictions recorded inside current timeline window.");
+    const msg =
+      state.predictionsChrono.length === 0 && state.selectedTicker
+        ? `No scored predictions for ${state.selectedTicker} in this smoke dataset. Switch to MSFT or scrub another run to inspect predictions.`
+        : "No predictions recorded inside current timeline window.";
+    const td = makeEl("td", "", msg);
     td.colSpan = 6;
     tr.appendChild(td);
     dom.predictionsTableBody.appendChild(tr);
@@ -720,7 +1001,7 @@ function renderPredictionsArea() {
       tr.appendChild(outTd);
 
       tr.appendChild(
-        makeEl("td", "mono", p.return_5m !== null && p.return_5m !== undefined ? fmtPct(p.return_5m, 3) : "—")
+        makeEl("td", "mono", p.return_5m !== null && p.return_5m !== undefined ? fmtPct(p.return_5m, 3) : "--")
       );
 
       tr.addEventListener("click", () => selectPrediction(p.prediction_id));
@@ -737,9 +1018,18 @@ function renderPredictionsArea() {
 
   const active = visiblePreds.find((p) => p.prediction_id === state.selectedPredictionId) || null;
   if (!active) {
-    dom.detailPredictionIdBadge.textContent = "Prediction: —";
+    dom.detailPredictionIdBadge.textContent = "Prediction: None";
     dom.detailEmpty.hidden = false;
     dom.detailContent.hidden = true;
+    dom.linPredId.textContent = "None selected";
+    dom.linRunDataset.textContent = "None";
+    dom.linContract.textContent = "None";
+    dom.linBundleModel.textContent = "None";
+    dom.linFeatureHash.textContent = "None";
+    dom.linFitEnd.textContent = "None";
+    if (dom.linComputeReason) dom.linComputeReason.textContent = "None";
+    dom.linComputeMs.textContent = "None";
+    dom.linOutcomeReason.textContent = "None";
     return;
   }
 
@@ -765,7 +1055,9 @@ function renderPredictionsArea() {
   clearNode(dom.detFactorList);
   const factors = active.factors || [];
   if (!factors.length) {
-    dom.detFactorList.appendChild(makeEl("li", "methodology-note", "No feature contributions stored (constant baseline or abstained baseline)."));
+    dom.detFactorList.appendChild(
+      makeEl("li", "methodology-note", "No feature contributions stored (constant baseline or abstained baseline).")
+    );
   } else {
     const maxAbs = Math.max(...factors.map((f) => Math.abs(Number(f.shap_value || 0))), 1e-6);
     for (const f of factors) {
@@ -785,13 +1077,18 @@ function renderPredictionsArea() {
 
   const detail = state.predictionDetailsById.get(active.prediction_id) || null;
   dom.linPredId.textContent = active.prediction_id;
-  dom.linRunDataset.textContent = `${active.run_id || "—"} · ${active.dataset_id} (${active.run_mode})`;
+  dom.linRunDataset.textContent = `${active.run_id || "--"}, ${active.dataset_id} (${active.run_mode})`;
   dom.linContract.textContent = `${active.contract_id} v${detail?.contract_version || "1.0.0"}`;
-  dom.linBundleModel.textContent = `${active.bundle_id || "—"} · ${active.champion_model} (${active.model_version})`;
+  dom.linBundleModel.textContent = `${active.bundle_id || "--"}, ${active.champion_model} (${active.model_version})`;
   dom.linFeatureHash.textContent = active.feature_hash;
-  dom.linFitEnd.textContent = detail?.fit_information_end ? formatUtc(detail.fit_information_end) : "—";
-  dom.linComputeMs.textContent = `${fmtNum(active.compute_duration_ms, 2)} ms`;
-  dom.linOutcomeReason.textContent = active.outcome_reason || "—";
+  dom.linFitEnd.textContent = detail?.fit_information_end ? formatUtc(detail.fit_information_end) : "Pending";
+  const computeStr = `${fmtNum(active.compute_duration_ms, 2)} ms`;
+  const reasonStr = active.outcome_reason || "realized";
+  dom.linComputeMs.textContent = computeStr;
+  dom.linOutcomeReason.textContent = reasonStr;
+  if (dom.linComputeReason) {
+    dom.linComputeReason.textContent = `${computeStr} (${reasonStr})`;
+  }
 
   clearNode(dom.snapshotFeatureTableBody);
   const feats = detail?.snapshot_features || null;
@@ -845,14 +1142,14 @@ function renderEvidenceSection() {
 
   const manifest = ev.active_bundle_manifest;
   if (manifest) {
-    dom.evBundleId.textContent = manifest.bundle_id || "—";
-    dom.evChampion.textContent = `${manifest.champion_model || "—"} (${manifest.model_version || "—"})`;
+    dom.evBundleId.textContent = manifest.bundle_id || "--";
+    dom.evChampion.textContent = `${manifest.champion_model || "--"} (${manifest.model_version || "--"})`;
     dom.evSelectionMetric.textContent = manifest.selection_metric || "brier_score";
     dom.evAbstainBand.textContent = `delta = ${manifest.abstain_band_delta ?? 0}`;
     dom.evFitInfoEnd.textContent = formatUtc(manifest.fit_information_end);
     dom.evHoldoutWindow.textContent = manifest.cutoffs
-      ? `${formatUtc(manifest.cutoffs.holdout_start)} -> ${formatUtc(manifest.cutoffs.holdout_end)}`
-      : "—";
+      ? `${formatUtc(manifest.cutoffs.holdout_start)} to ${formatUtc(manifest.cutoffs.holdout_end)}`
+      : "--";
   }
 
   const report = ev.real_market_report || (ev.synthetic_smoke_reports && ev.synthetic_smoke_reports[0]) || null;
@@ -862,13 +1159,14 @@ function renderEvidenceSection() {
   }
 
   dom.evidenceReportContent.hidden = false;
+  const cleanBanner = String(report.warning_banner || "SYNTHETIC FIXTURE REPORT ONLY").replace(/\s*[—–-]+\s*/g, ": ");
   dom.evReportBanner.textContent = report.is_real_market_data
-    ? `Real-Market Evaluation Report · ${report.dataset_id}`
-    : `${report.warning_banner || "SYNTHETIC FIXTURE REPORT ONLY"} (${report.dataset_id})`;
+    ? `Real-Market Evaluation Report (${report.dataset_id})`
+    : `${cleanBanner} (${report.dataset_id})`;
   const cutoffs = report.cutoffs || {};
-  dom.evReportSamples.textContent = `pre-holdout n=${cutoffs.pre_holdout_samples ?? "?"} · holdout n=${
+  dom.evReportSamples.textContent = `pre-holdout n=${cutoffs.pre_holdout_samples ?? "?"}, holdout n=${
     cutoffs.holdout_samples ?? "?"
-  } · purge=${cutoffs.purge_seconds ?? 300}s`;
+  }, purge=${cutoffs.purge_seconds ?? 300}s`;
 
   clearNode(dom.evidenceModelTableBody);
   const holdout = report.holdout_summary || {};
@@ -879,7 +1177,7 @@ function renderEvidenceSection() {
     const isChamp = modelKey === report.champion_model;
     const tr = document.createElement("tr");
     tr.appendChild(makeEl("td", "mono", `${modelKey}${isChamp ? " (champion)" : ""} [holdout]`));
-    tr.appendChild(makeEl("td", "mono", String(h.n_samples ?? "—")));
+    tr.appendChild(makeEl("td", "mono", String(h.n_samples ?? "--")));
     tr.appendChild(makeEl("td", "mono", fmtNum(h.brier_score, 4)));
     tr.appendChild(makeEl("td", "mono", fmtNum(h.log_loss, 4)));
     tr.appendChild(makeEl("td", "mono", fmtNum(h.ece, 4)));
@@ -891,7 +1189,7 @@ function renderEvidenceSection() {
     if (vCal) {
       const trV = document.createElement("tr");
       trV.appendChild(makeEl("td", "mono", `${modelKey} [oof-val]`));
-      trV.appendChild(makeEl("td", "mono", String(vCal.n_samples ?? "—")));
+      trV.appendChild(makeEl("td", "mono", String(vCal.n_samples ?? "--")));
       trV.appendChild(makeEl("td", "mono", fmtNum(vCal.brier_score, 4)));
       trV.appendChild(makeEl("td", "mono", fmtNum(vCal.log_loss, 4)));
       trV.appendChild(makeEl("td", "mono", fmtNum(vCal.ece, 4)));
@@ -930,9 +1228,178 @@ function renderEvidenceSection() {
     const tr = document.createElement("tr");
     tr.appendChild(makeEl("td", "mono", `[${b.bin_range[0].toFixed(1)}, ${b.bin_range[1].toFixed(1)})`));
     tr.appendChild(makeEl("td", "mono", String(b.count)));
-    tr.appendChild(makeEl("td", "mono", b.mean_pred_prob !== null ? fmtNum(b.mean_pred_prob, 3) : "—"));
-    tr.appendChild(makeEl("td", "mono", b.empirical_up_rate !== null ? fmtPct(b.empirical_up_rate, 1) : "—"));
+    tr.appendChild(makeEl("td", "mono", b.mean_pred_prob !== null ? fmtNum(b.mean_pred_prob, 3) : "--"));
+    tr.appendChild(makeEl("td", "mono", b.empirical_up_rate !== null ? fmtPct(b.empirical_up_rate, 1) : "--"));
     dom.evidenceCalibrationBody.appendChild(tr);
+  }
+}
+
+const ARCH_STAGE_SPECS = {
+  ingest: {
+    rule: "BLOCK · DELIVERY BARRIER",
+    title: "Stage 01: Availability-Ordered Replay & Kafka Ingest",
+    detail:
+      "Streams 1-minute market records through KRaft topics with manual offset commits tied to PostgreSQL delivery barriers.",
+    table: "raw.ingestion_runs, raw.run_delivery_progress",
+    metric: (ctx) => `Processed: ${ctx.processedCount} events (${ctx.modeLabel})`,
+    trace: (ctx) =>
+      `Record trace: run=${ctx.runId}, logical_as_of=${ctx.logicalClock}, processed=${ctx.processedCount} Kafka records.`,
+  },
+  quarantine: {
+    rule: "BLOCK · SECRET-REDACTED QUARANTINE",
+    title: "Stage 02: Quarantine Gate & 1m Bar Finalization",
+    detail:
+      "Isolates malformed or null payloads with secret redaction and deduplicates finalized OHLCV bars on (run_id, ticker, bar_end).",
+    table: "raw.ingestion_quarantine, marts.final_bars",
+    metric: (ctx) => `Finalized: ${ctx.barCount} bars, Quarantined: ${ctx.quarantinedCount}`,
+    trace: (ctx) =>
+      ctx.latestBar
+        ? `Record trace (${ctx.ticker}): bar_end=${formatShortTime(ctx.latestBar.bar_end)} O=${fmtNum(
+            ctx.latestBar.open,
+            2
+          )} H=${fmtNum(ctx.latestBar.high, 2)} L=${fmtNum(ctx.latestBar.low, 2)} C=${fmtNum(ctx.latestBar.close, 2)} -> accepted.`
+        : `Record trace: ${ctx.barCount} finalized bars, ${ctx.quarantinedCount} isolated to quarantine.`,
+  },
+  features: {
+    rule: "BLOCK · WRITE-ONCE SHA-256 PARITY",
+    title: "Stage 03: Canonical 14-Feature SQL Snapshot",
+    detail:
+      "Computes 14 causal 1m features in PostgreSQL after 20-bar warmup and freezes each input vector with a SHA-256 parity hash.",
+    table: "marts.feature_snapshots, pipeline/features.py",
+    metric: (ctx) => `Features: 14, Contract: ${ctx.contractVersion}`,
+    trace: (ctx) =>
+      ctx.activePred && ctx.snapshotFeats
+        ? `Record trace (${formatShortTime(ctx.activePred.bar_end)}): close=${fmtNum(
+            ctx.snapshotFeats.close,
+            2
+          )}, return_1m=${fmtNum(ctx.snapshotFeats.return_1m, 5)}, sma_spread_5_20=${fmtNum(
+            ctx.snapshotFeats.sma_spread_5_20,
+            5
+          )}, hash=${ctx.activePred.feature_hash.slice(0, 12)}…`
+        : "Record trace: 14 SQL features aligned with training schema; awaiting scored prediction snapshot.",
+  },
+  serving: {
+    rule: "WARN · READ-ONLY & ABSTAIN GUARD",
+    title: "Stage 04: Purged Inference & Realized Outcome Serving",
+    detail:
+      "Scores post-fit holdout windows with NO_SIGNAL abstention bands and joins realized +5m returns over read-only GET endpoints.",
+    table: "marts.model_predictions, marts.realized_outcomes_v",
+    metric: (ctx) => `Predictions: ${ctx.predCount}, Expired: ${ctx.expiredCount}`,
+    trace: (ctx) =>
+      ctx.activePred
+        ? `Record trace (${formatShortTime(ctx.activePred.bar_end)}): P(UP)=${fmtPct(
+            ctx.activePred.probability_up,
+            1
+          )} -> ${ctx.activePred.signal_label} (${ctx.activePred.outcome_status}${
+            ctx.activePred.return_5m !== null ? `, ${fmtPct(ctx.activePred.return_5m, 3)}` : ""
+          }).`
+        : `Record trace: ${ctx.predCount} predictions served over read-only GET endpoints.`,
+  },
+};
+
+function setDqCardState(cardEl, badgeEl, valueEl, { statusText, valueText, level }) {
+  if (!cardEl || !badgeEl || !valueEl) return;
+  badgeEl.textContent = statusText;
+  valueEl.textContent = valueText;
+  cardEl.className = level === "alert" ? "event-mark is-alert" : "event-mark";
+  badgeEl.className =
+    level === "alert" ? "dq-badge is-fail" : level === "warn" ? "dq-badge is-warn" : "dq-badge";
+}
+
+function renderArchitectureAndDq() {
+  const run = getSelectedRun();
+  const progressList = state.runDetail?.delivery_progress || [];
+  const processedCount = progressList.reduce((acc, p) => acc + Number(p.processed_count || 0), 0);
+  const quarantinedCount = progressList.reduce((acc, p) => acc + Number(p.quarantined_count || 0), 0);
+  const expiredCount =
+    state.previewMode === "stale" ? 3 : Number(run?.expired_backlog_count || 0);
+  const barCount = state.barsChrono.length;
+  const predCount = state.predictionsChrono.length;
+  const manifest = state.evidence?.active_bundle_manifest || null;
+  const contractVersion = manifest?.contract_version || "v1.0.0";
+  const servesPostFit = state.runDetail?.serves_post_fit_window;
+  const isModelDown =
+    state.previewMode === "model_unavailable" ||
+    (state.readiness && state.readiness.model_loaded === false);
+  const isReadErr = state.previewMode === "error" || Boolean(state.lastError);
+  const isEmpty = state.previewMode === "empty" || barCount === 0;
+
+  if (dom.bpMetricIngest) {
+    dom.bpMetricIngest.textContent = `Processed: ${processedCount || barCount}`;
+  }
+  if (dom.bpMetricQuarantine) {
+    dom.bpMetricQuarantine.textContent = `Quarantined: ${quarantinedCount}`;
+  }
+  if (dom.bpMetricFeatures) {
+    dom.bpMetricFeatures.textContent = `14 Features (${contractVersion})`;
+  }
+  if (dom.bpMetricServing) {
+    dom.bpMetricServing.textContent = isModelDown
+      ? "Model 503 Degraded"
+      : `${predCount} Preds (Read-Only)`;
+  }
+
+  document.querySelectorAll("[data-arch-stage]").forEach((el) => {
+    const isActive = el.getAttribute("data-arch-stage") === state.selectedArchStage;
+    if (el.tagName.toLowerCase() === "button") {
+      el.setAttribute("aria-pressed", isActive ? "true" : "false");
+    } else {
+      el.classList.toggle("is-active", isActive);
+    }
+  });
+
+  const activePred = state.predictionsChrono.find((p) => p.prediction_id === state.selectedPredictionId) || null;
+  const activeDetail = activePred ? state.predictionDetailsById.get(activePred.prediction_id) : null;
+  const latestBar = state.barsChrono.length ? state.barsChrono[state.barsChrono.length - 1] : null;
+  const spec = ARCH_STAGE_SPECS[state.selectedArchStage] || ARCH_STAGE_SPECS.ingest;
+  const traceCtx = {
+    processedCount: processedCount || barCount,
+    modeLabel: run ? run.mode : state.previewMode,
+    runId: run ? run.run_id : "none",
+    logicalClock: run ? formatShortTime(run.logical_as_of) : "pending",
+    ticker: state.selectedTicker || "MSFT",
+    barCount,
+    quarantinedCount,
+    contractVersion,
+    predCount,
+    expiredCount,
+    latestBar,
+    activePred,
+    snapshotFeats: activeDetail?.snapshot_features || null,
+  };
+  if (dom.archStageRule) dom.archStageRule.textContent = spec.rule;
+  if (dom.archStageTitle) dom.archStageTitle.textContent = spec.title;
+  if (dom.archStageDetail) dom.archStageDetail.textContent = spec.detail;
+  if (dom.archStageTable) dom.archStageTable.textContent = spec.table;
+  if (dom.archStageMetric) dom.archStageMetric.textContent = spec.metric(traceCtx);
+  if (dom.archStageLiveTrace) dom.archStageLiveTrace.textContent = spec.trace(traceCtx);
+
+  const preview = state.previewMode !== "live";
+  const featureValues = activeDetail?.snapshot_features;
+  const featureCount = featureValues ? Object.values(featureValues).filter((value) => value !== null && Number.isFinite(Number(value))).length : null;
+  const barKeys = state.barsChrono.map((bar) => `${bar.ticker}|${bar.bar_end}`);
+  const uniqueCount = new Set(barKeys).size;
+  const descriptions = [
+    [dom.dqCardFreshness, dom.dqStatusFreshness, dom.dqValFreshness, preview ? "UI PREVIEW" : "RECORDED", `${expiredCount} expired decisions`, expiredCount ? "warn" : "pass"],
+    [dom.dqCardVolume, dom.dqStatusVolume, dom.dqValVolume, "LOADED", `${barCount} bars · ${predCount} predictions`, isEmpty ? "warn" : "pass"],
+    [dom.dqCardSchema, dom.dqStatusSchema, dom.dqValSchema, "METADATA", contractVersion, isReadErr ? "warn" : "pass"],
+    [dom.dqCardCompleteness, dom.dqStatusCompleteness, dom.dqValCompleteness, featureCount === null ? "NOT LOADED" : "SELECTED INPUT", featureCount === null ? "Select a prediction" : `${featureCount} / 14 feature values`, featureCount === 14 ? "pass" : "warn"],
+    [dom.dqCardUniqueness, dom.dqStatusUniqueness, dom.dqValUniqueness, barCount ? "LOADED KEYS" : "NO RECORDS", `${uniqueCount} unique / ${barCount} bar keys`, uniqueCount === barCount ? "pass" : "warn"],
+    [dom.dqCardValidity, dom.dqStatusValidity, dom.dqValValidity, "RUN METADATA", servesPostFit === true ? "After fit cutoff" : servesPostFit === false ? "Before fit cutoff" : "Cutoff unavailable", servesPostFit === true ? "pass" : "warn"],
+  ];
+  for (const [card, badge, value, statusText, valueText, level] of descriptions) {
+    setDqCardState(card, badge, value, { statusText, valueText, level });
+  }
+  if (dom.dqPassCount) dom.dqPassCount.textContent = preview ? "Preview" : "Recorded";
+  if (dom.dqPassLabel) dom.dqPassLabel.textContent = "not a live test report";
+  if (dom.dqQuarantineCount) dom.dqQuarantineCount.textContent = String(quarantinedCount);
+  if (dom.dqExpiredCount) dom.dqExpiredCount.textContent = String(expiredCount);
+  if (dom.dqPostFitStatus) {
+    dom.dqPostFitStatus.textContent =
+      servesPostFit === true ? "VALID HOLDOUT" : servesPostFit === false ? "PRE-FIT WARN" : "CHECKING";
+  }
+  if (dom.dqContractStatus) {
+    dom.dqContractStatus.textContent = isModelDown ? "MODEL 503" : "CONTRACT LOCKED";
   }
 }
 
@@ -941,8 +1408,104 @@ function renderAll() {
   renderRunAndTickerControls();
   renderAlertBanner();
   renderOverview();
+  renderArchitectureAndDq();
   renderPredictionsArea();
   renderEvidenceSection();
+}
+
+function revealDemoSection(selector) {
+  const section = document.querySelector(selector);
+  if (!section) return;
+  section.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  const heading = section.querySelector("h2");
+  heading?.setAttribute("tabindex", "-1");
+  heading?.focus({ preventScroll: true });
+}
+
+async function runDemoStep(step) {
+  stopPlayback();
+  state.activeDemoStep = step;
+
+  if (step === "stale") {
+    state.previewMode = state.previewMode === "stale" ? "live" : "stale";
+    if (dom.demoGuideCaption) {
+      dom.demoGuideCaption.textContent =
+        state.previewMode === "stale"
+          ? "Simulated stale-input UI: the warning and example expired count are previews. Recorded results are unchanged."
+          : "Recorded view restored. Diagnostics describe the loaded snapshot, not a new test run.";
+    }
+    renderAll();
+    return;
+  }
+
+  state.previewMode = "live";
+  if (step === "horizon") {
+    if (state.predictionsChrono.length === 0 && state.tickers.includes("MSFT") && state.selectedTicker !== "MSFT") {
+      state.selectedTicker = "MSFT";
+      await loadRunScopedData();
+    }
+    state.scrubIndex = Math.max(0, state.barsChrono.length - 1);
+    const realized = [...state.predictionsChrono].reverse().find((p) => p.outcome_status === "realized");
+    const targetPred = realized || state.predictionsChrono[state.predictionsChrono.length - 1] || null;
+    if (dom.demoGuideCaption) {
+      dom.demoGuideCaption.textContent = targetPred
+        ? `Locked onto ${formatShortTime(targetPred.bar_end)} forecast showing its entry reference line through +5m target (${formatShortTime(
+            targetPred.target_at
+          )}).`
+        : "Showing canonical 1m finalized bars across the full replay timeline.";
+    }
+    renderRunAndTickerControls();
+    if (targetPred) {
+      await selectPrediction(targetPred.prediction_id);
+    } else {
+      renderAll();
+    }
+    revealDemoSection("#overview-panel");
+    return;
+  }
+
+  if (step === "detail" || step === "evidence") {
+    if (dom.demoGuideCaption) dom.demoGuideCaption.textContent = step === "detail"
+      ? "Inspect the selected decision, its model contributions and the exact input values stored at prediction time."
+      : "Compare the candidate with its baseline. Synthetic fixture scores verify the demo, not market performance.";
+    renderAll();
+    revealDemoSection(step === "detail" ? "#detail-panel" : "#evidence-panel");
+    return;
+  }
+
+  if (step === "abstain") {
+    if (state.predictionsChrono.length === 0 && state.tickers.includes("MSFT") && state.selectedTicker !== "MSFT") {
+      state.selectedTicker = "MSFT";
+      await loadRunScopedData();
+    }
+    state.scrubIndex = Math.max(0, state.barsChrono.length - 1);
+    const abstained = [...state.predictionsChrono].reverse().find((p) => p.signal_label === "NO_SIGNAL");
+    if (dom.demoGuideCaption) {
+      dom.demoGuideCaption.textContent = abstained
+        ? `Showing abstained NO_SIGNAL decision (${fmtPct(
+            abstained.probability_up,
+            1
+          )}) inside confidence deadband while binary UP / NOT_UP target remains unchanged.`
+        : "This recorded run contains no abstained decisions. No abstention example is being generated.";
+    }
+    renderRunAndTickerControls();
+    if (abstained) {
+      await selectPrediction(abstained.prediction_id);
+    } else {
+      renderAll();
+    }
+    return;
+  }
+
+  if (step === "pipeline") {
+    state.selectedArchStage = "features";
+    if (dom.demoGuideCaption) {
+      dom.demoGuideCaption.textContent =
+        "Inspecting Stage 03: PostgreSQL computes 14 causal features and freezes each vector with a SHA-256 hash.";
+    }
+    renderAll();
+    revealDemoSection("#architecture-panel");
+  }
 }
 
 async function loadRunScopedData() {
@@ -1010,10 +1573,14 @@ async function loadRunScopedData() {
 
   renderAll();
   const activePreds = getEffectivePredictions(getEffectiveBars());
+  const defaultPred =
+    [...activePreds].reverse().find((p) => p.outcome_status === "realized") ||
+    activePreds[activePreds.length - 1] ||
+    null;
   if (state.selectedPredictionId && activePreds.some((p) => p.prediction_id === state.selectedPredictionId)) {
     await selectPrediction(state.selectedPredictionId);
-  } else if (activePreds.length) {
-    await selectPrediction(activePreds[activePreds.length - 1].prediction_id);
+  } else if (defaultPred) {
+    await selectPrediction(defaultPred.prediction_id);
   }
 }
 
@@ -1127,8 +1694,15 @@ dom.speedSelect.addEventListener("change", () => {
 });
 
 dom.statePreviewSelect.addEventListener("change", () => {
-  stopPlayback();
   state.previewMode = dom.statePreviewSelect.value;
+  state.activeDemoStep = state.previewMode === "stale" ? "stale" : state.activeDemoStep === "stale" ? "horizon" : state.activeDemoStep;
+  stopPlayback();
+  if (dom.demoGuideCaption) {
+    dom.demoGuideCaption.textContent =
+      state.previewMode === "live"
+        ? "Inspect finalized 1m UTC bars with immutable +5m forecast markers and realized target windows."
+        : `Inspecting simulated edge state: ${state.previewMode}. Finalized read views degrade safely.`;
+  }
   renderAll();
 });
 
@@ -1151,6 +1725,29 @@ dom.toggleChartTableBtn.addEventListener("click", () => {
   dom.toggleChartTableBtn.setAttribute("aria-expanded", expanded ? "false" : "true");
   dom.toggleChartTableBtn.textContent = expanded ? "Show Chart Data Table" : "Hide Chart Data Table";
   dom.chartDataTableWrap.hidden = expanded;
+});
+
+document.querySelectorAll("[data-arch-stage]").forEach((el) => {
+  const selectStage = () => {
+    const next = el.getAttribute("data-arch-stage");
+    if (!next) return;
+    state.selectedArchStage = next;
+    renderArchitectureAndDq();
+  };
+  el.addEventListener("click", selectStage);
+  el.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      selectStage();
+    }
+  });
+});
+
+document.querySelectorAll("[data-demo-step]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const step = btn.getAttribute("data-demo-step");
+    if (step) runDemoStep(step);
+  });
 });
 
 refreshAll();

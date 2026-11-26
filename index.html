@@ -3,17 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MarketPulseAI — 5-Minute Direction Forecast Console</title>
+    <title>MarketPulseAI | Interactive pipeline demo</title>
     <link rel="icon" href="./static/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./static/app.css" />
   </head>
-  <body>
-    <div style="padding: 12px 20px; background: #123c72; color: white; text-align: center; font-weight: 600;">Interactive historical replay · Synthetic fixture · Snapshot of completed replay · No live backend or market data</div>
+  <body data-demo-mode="static">
     <a class="skip-link" href="#main-content">Skip to workspace content</a>
 
-    <header class="topbar" aria-label="System Provenance and Replay Clock">
-      <div class="topbar-inner">
-        <div class="brand-block">
+    <div class="nav-rail" role="banner">
+      <div class="nav-rail-inner">
+        <a class="brand-link" href="#overview-panel">
           <svg
             class="brand-mark"
             width="24"
@@ -22,22 +21,45 @@
             fill="none"
             aria-hidden="true"
           >
-            <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" stroke-width="1.75" />
-            <polyline
-              points="5,15 9.5,11 13,13.5 19,7.5"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
+            <rect x="1.5" y="1.5" width="21" height="21" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="12" cy="12" r="6" stroke="currentColor" stroke-width="1.2" />
+            <circle cx="12" cy="12" r="2.2" fill="#a52f22" />
+            <line x1="12" y1="3" x2="12" y2="7" stroke="currentColor" stroke-width="1.2" />
+            <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.2" />
           </svg>
-          <div>
-            <h1 class="brand-title">MarketPulseAI</h1>
-            <p class="brand-sub" id="contractHeaderText">Contract: mp_1m_5m_price_v1 (1m bars, +5m horizon)</p>
+          <span class="brand-title">MarketPulseAI<span class="brand-dot">.</span></span>
+        </a>
+
+        <nav class="section-nav" aria-label="Page Sections">
+          <a href="#overview-panel">Overview</a>
+          <a href="#detail-panel">Prediction detail</a>
+          <a href="#architecture-panel">Pipeline</a>
+          <a href="#evidence-panel">Model evidence</a>
+        </nav>
+
+        <div class="nav-actions">
+          <div class="poll-controls" hidden>
+            <label class="toggle-label" for="pollToggle">
+              <input type="checkbox" id="pollToggle" />
+              <span>Auto-poll (10s)</span>
+            </label>
+            <button type="button" class="lino-slug btn btn-secondary btn-sm" id="refreshBtn">Refresh</button>
           </div>
         </div>
+      </div>
+    </div>
 
-        <dl class="provenance-bar" aria-label="Dataset Provenance and Logical Clock">
+    <header class="masthead-band" aria-label="System Provenance and Replay Clock">
+      <div class="masthead-inner">
+        <div class="masthead-title-col">
+          <h1 class="masthead-heading">Follow a forecast from data to decision.</h1>
+          <p class="demo-intro">Recorded synthetic replay. No live backend or market feed. Explore a Python &amp; ML pipeline through one recorded market replay. Select a forecast, inspect its inputs, then see how the pipeline produced it.</p>
+          <p class="brand-sub" id="contractHeaderText">
+            Contract: mp_1m_5m_price_v1 v1.0.0 (1m UTC bars, +5m horizon)
+          </p>
+        </div>
+
+        <details class="provenance-details"><summary>Dataset &amp; replay provenance</summary><dl class="provenance-bar" aria-label="Dataset Provenance and Logical Clock">
           <div class="prov-cell">
             <dt>Dataset Mode</dt>
             <dd><span class="badge badge-neutral" id="datasetModeBadge">Loading…</span></dd>
@@ -48,32 +70,17 @@
           </div>
           <div class="prov-cell">
             <dt>Logical Clock (UTC)</dt>
-            <dd class="mono" id="logicalClockValue">—</dd>
+            <dd class="mono" id="logicalClockValue">Pending</dd>
           </div>
           <div class="prov-cell">
             <dt>Dataset End (UTC)</dt>
-            <dd class="mono" id="datasetEndValue">—</dd>
+            <dd class="mono" id="datasetEndValue">Pending</dd>
           </div>
           <div class="prov-cell">
             <dt>Snapshot status</dt>
             <dd><span class="badge badge-neutral" id="readinessBadge">Checking…</span></dd>
           </div>
-        </dl>
-
-        <div class="topbar-actions">
-          <nav class="section-nav" aria-label="Page Sections">
-            <a href="#overview-panel">Overview</a>
-            <a href="#detail-panel">Prediction Detail</a>
-            <a href="#evidence-panel">Model Evidence</a>
-          </nav>
-          <div class="poll-controls" hidden>
-            <label class="toggle-label" for="pollToggle">
-              <input type="checkbox" id="pollToggle" />
-              <span>Auto-poll (10s)</span>
-            </label>
-            <button type="button" class="btn btn-secondary" id="refreshBtn">Refresh</button>
-          </div>
-        </div>
+        </dl></details>
       </div>
 
       <div
@@ -83,107 +90,140 @@
         aria-live="polite"
         hidden
       >
-        <strong id="syntheticBannerTitle">Synthetic / Fixture Mode Active</strong>
+        <strong id="syntheticBannerTitle">Interactive Historical Replay (Static Snapshot)</strong>
         <span id="syntheticBannerBody">
-          Metrics from fixture runs verify pipeline engineering only and must not be interpreted as real market performance.
+          Recorded synthetic fixture responses with no live backend or market feed.
         </span>
       </div>
     </header>
 
     <main id="main-content" class="container">
-      <div class="control-strip" role="region" aria-label="Run, Ticker, and Playback Controls">
-        <div class="control-group">
-          <label for="runSelect">Run ID</label>
-          <select id="runSelect" aria-label="Select ingestion or replay run"></select>
-        </div>
+      <section class="control-deck" aria-label="Run, Ticker, Playback, and Demo Controls">
+        <div class="control-strip">
 
-        <div class="control-group">
-          <label for="tickerSelect">Ticker</label>
-          <select id="tickerSelect" aria-label="Select equity ticker"></select>
-        </div>
 
-        <div class="control-group control-playback">
-          <div class="playback-header">
-            <label for="timelineSlider">Local Playback Timeline (Read-Only Scrubbing)</label>
-            <span class="mono" id="playbackTimestampLabel">—</span>
+          <div class="control-group">
+            <label for="tickerSelect">Ticker</label>
+            <select id="tickerSelect" aria-label="Select equity ticker"></select>
           </div>
-          <div class="playback-row">
-            <button type="button" class="btn btn-icon" id="stepBackBtn" aria-label="Step timeline back 1 bar">Prev</button>
-            <button type="button" class="btn btn-primary" id="playPauseBtn" aria-label="Play or pause local timeline">Play</button>
-            <button type="button" class="btn btn-icon" id="stepForwardBtn" aria-label="Step timeline forward 1 bar">Next</button>
-            <input
-              type="range"
-              id="timelineSlider"
-              min="0"
-              max="0"
-              value="0"
-              aria-label="Local historical timeline position"
-            />
-            <label class="sr-only" for="speedSelect">Playback speed</label>
-            <select id="speedSelect" aria-label="Local playback speed">
-              <option value="1200">1x</option>
-              <option value="600">2x</option>
-              <option value="250">5x</option>
+
+          <div class="control-group control-playback">
+            <div class="playback-header">
+              <label for="timelineSlider">Replay timeline</label>
+              <span class="mono playback-clock" id="playbackTimestampLabel">Pending</span>
+            </div>
+            <div class="playback-row">
+              <button type="button" class="lino-slug btn btn-icon" id="stepBackBtn" aria-label="Step timeline back 1 bar">Prev</button>
+              <button type="button" class="lino-slug btn btn-primary" id="playPauseBtn" aria-label="Play or pause local timeline">Play</button>
+              <button type="button" class="lino-slug btn btn-icon" id="stepForwardBtn" aria-label="Step timeline forward 1 bar">Next</button>
+              <input
+                type="range"
+                id="timelineSlider"
+                min="0"
+                max="0"
+                value="0"
+                aria-label="Local historical timeline position"
+              />
+              <label class="sr-only" for="speedSelect">Playback speed</label>
+              <select id="speedSelect" class="speed-select" aria-label="Local playback speed">
+                <option value="1200">1x</option>
+                <option value="600">2x</option>
+                <option value="250">5x</option>
+              </select>
+            </div>
+          </div>
+
+
+        </div>
+
+        <details class="advanced-controls">
+          <summary>Run metadata &amp; simulated UI states</summary>
+          <p>Preview states illustrate interface behavior. They do not inject faults or change recorded results.</p>
+          <div class="advanced-grid">
+          <div class="control-group">
+            <label for="runSelect">Run ID</label>
+            <select id="runSelect" aria-label="Select ingestion or replay run"></select>
+          </div>          <div class="control-group">
+            <label for="statePreviewSelect">Inspect UI State</label>
+            <select id="statePreviewSelect" aria-label="Inspect UI edge states">
+              <option value="live">Recorded replay data</option>
+              <option value="loading">Preview: Loading</option>
+              <option value="empty">Preview: Empty Dataset</option>
+              <option value="model_unavailable">Preview: Model Unavailable (503)</option>
+              <option value="stale">Preview: Stale / Expired Input</option>
+              <option value="error">Preview: API Failure</option>
             </select>
           </div>
-        </div>
+          </div>
+        </details>
 
-        <div class="control-group">
-          <label for="statePreviewSelect">Inspect UI State</label>
-          <select id="statePreviewSelect" aria-label="Inspect UI edge states">
-            <option value="live">Recorded replay data</option>
-            <option value="loading">Preview: Loading</option>
-            <option value="empty">Preview: Empty Dataset</option>
-            <option value="model_unavailable">Preview: Model Unavailable (503)</option>
-            <option value="stale">Preview: Stale / Expired Input</option>
-            <option value="error">Preview: API Failure</option>
-          </select>
+        <div class="demo-walkthrough-bar" role="region" aria-label="Interactive Product Demonstration Steps">
+          <div class="demo-steps-group">
+            <span class="demo-bar-label">Two-minute walkthrough</span>
+            <div class="demo-step-buttons" role="group" aria-label="Guided demonstration presets">
+              <button type="button" class="lino-slug btn-sm" data-demo-step="horizon" aria-pressed="true">
+                Explore a forecast
+              </button>
+              <button type="button" class="lino-slug btn-sm" data-demo-step="detail" aria-pressed="false">
+                Explain its inputs
+              </button>
+              <button type="button" class="lino-slug btn-sm" data-demo-step="pipeline" aria-pressed="false">
+                See the pipeline
+              </button>
+              <button type="button" class="lino-slug btn-sm" data-demo-step="evidence" aria-pressed="false">
+                Check model evidence
+              </button>
+            </div>
+          </div>
+          <p class="demo-guide-caption" id="demoGuideCaption">
+            Start with a forecast: compare its decision time with the price five minutes later.
+          </p>
         </div>
-      </div>
+      </section>
 
       <div id="globalAlertBanner" class="alert-banner" role="alert" hidden>
         <div class="alert-text">
           <strong id="globalAlertTitle">System Alert</strong>
           <p id="globalAlertMessage"></p>
         </div>
-        <button type="button" class="btn btn-secondary" id="retryBtn">Retry Read</button>
+        <button type="button" class="lino-slug btn btn-secondary" id="retryBtn">Retry Read</button>
       </div>
 
-      <!-- SECTION 1: MARKET OVERVIEW -->
+      <!-- SECTION 1: MARKET OVERVIEW & RETICLE FORECAST PLATE -->
       <section id="overview-panel" class="panel" aria-labelledby="overview-heading">
         <div class="panel-head">
-          <div>
-            <h2 id="overview-heading">Market Overview &amp; Active Forecast</h2>
+          <div class="panel-head-copy">
+            <h2 id="overview-heading">Explore a <em>five-minute forecast</em></h2>
             <p class="panel-desc" id="overviewSubtitle">
-              1-minute finalized UTC bars with immutable +5-minute forecast markers and realized outcomes.
+              Finalized 1m UTC bars with immutable +5m decision markers, confidence deadband, and realized return verification.
             </p>
           </div>
           <div class="status-pills">
-            <span class="badge badge-neutral" id="inputFreshnessBadge">Freshness: —</span>
-            <span class="badge badge-neutral" id="postFitBadge">Window Check: —</span>
+            <span class="badge badge-neutral" id="inputFreshnessBadge">Freshness: Checking</span>
+            <span class="badge badge-neutral" id="postFitBadge">Window Check: Pending</span>
           </div>
         </div>
 
         <div class="kpi-strip" id="overviewKpis" aria-label="Forecast and Outcome Metrics">
           <div class="metric-cell">
-            <span class="metric-label">Latest Signal (Horizon +5m)</span>
-            <span class="metric-value" id="kpiSignal">—</span>
-            <span class="metric-sub" id="kpiSignalSub">Abstain mode keeps UP / NOT_UP target intact</span>
+            <span class="metric-label">Selected forecast (+5m)</span>
+            <span class="metric-value" id="kpiSignal">Pending</span>
+            <span class="metric-sub" id="kpiSignalSub">Abstain deadband preserves binary UP / NOT_UP target</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-label">Calibrated Probability P(UP)</span>
-            <span class="metric-value mono" id="kpiProbUp">—</span>
-            <span class="metric-sub mono" id="kpiProbNotUp">P(NOT_UP): —</span>
+            <span class="metric-label">Calibrated P(UP)</span>
+            <span class="metric-value mono" id="kpiProbUp">Pending</span>
+            <span class="metric-sub mono" id="kpiProbNotUp">P(NOT_UP): Pending</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-label">Coverage (Signaled / Total)</span>
-            <span class="metric-value mono" id="kpiCoverage">—</span>
-            <span class="metric-sub mono" id="kpiAbstainCount">NO_SIGNAL: —</span>
+            <span class="metric-label">Signals in this replay</span>
+            <span class="metric-value mono" id="kpiCoverage">Pending</span>
+            <span class="metric-sub mono" id="kpiAbstainCount">NO_SIGNAL abstained: 0</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-label">Timely Signaled Accuracy</span>
-            <span class="metric-value mono" id="kpiAccuracy">—</span>
-            <span class="metric-sub mono" id="kpiOutcomeBreakdown">Realized: — · Pending: — · Unavail: — · Exp: —</span>
+            <span class="metric-label">Fixture outcome match</span>
+            <span class="metric-value mono" id="kpiAccuracy">Pending</span>
+            <span class="metric-sub mono" id="kpiOutcomeBreakdown">Realized: 0, Pending: 0, Unavail: 0, Exp: 0</span>
           </div>
         </div>
 
@@ -205,10 +245,10 @@
             <span class="legend-item"><span class="swatch swatch-up"></span>UP Prediction</span>
             <span class="legend-item"><span class="swatch swatch-not-up"></span>NOT_UP Prediction</span>
             <span class="legend-item"><span class="swatch swatch-abstain"></span>NO_SIGNAL Abstain</span>
-            <span class="legend-item"><span class="swatch swatch-selected"></span>Inspected Bar / Target Window</span>
+            <span class="legend-item"><span class="swatch swatch-selected"></span>Selected +5m Horizon</span>
             <button
               type="button"
-              class="btn btn-secondary btn-sm"
+              class="lino-slug btn btn-secondary btn-sm"
               id="toggleChartTableBtn"
               aria-expanded="false"
               aria-controls="chartDataTableWrap"
@@ -217,16 +257,63 @@
             </button>
           </div>
 
-          <div class="svg-wrap">
+          <div class="svg-wrap chart-plate">
+            <div class="sculpture-reticle" aria-hidden="true">
+              <div class="reticle-top">
+                <span class="reg-target">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6" class="reg-plate-k" />
+                    <circle cx="8" cy="8" r="3.5" class="reg-plate-c" />
+                    <line x1="8" y1="0" x2="8" y2="16" class="reg-plate-k" />
+                    <line x1="0" y1="8" x2="16" y2="8" class="reg-plate-k" />
+                  </svg>
+                </span>
+                <span class="reticle-telemetry" id="chartReticleLeft">FIELD · +5M HORIZON</span>
+                <span class="reticle-telemetry" id="chartReticleRight">TIME (UTC) · CLOSE · SIGNAL</span>
+                <span class="reg-target">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6" class="reg-plate-k" />
+                    <circle cx="8" cy="8" r="3.5" class="reg-plate-c" />
+                    <line x1="8" y1="0" x2="8" y2="16" class="reg-plate-k" />
+                    <line x1="0" y1="8" x2="16" y2="8" class="reg-plate-k" />
+                  </svg>
+                </span>
+              </div>
+              <div class="reticle-bottom">
+                <span class="reg-target">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6" class="reg-plate-k" />
+                    <circle cx="8" cy="8" r="3.5" class="reg-plate-c" />
+                    <line x1="8" y1="0" x2="8" y2="16" class="reg-plate-k" />
+                    <line x1="0" y1="8" x2="16" y2="8" class="reg-plate-k" />
+                  </svg>
+                </span>
+                <span class="reg-target">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6" class="reg-plate-k" />
+                    <circle cx="8" cy="8" r="3.5" class="reg-plate-c" />
+                    <line x1="8" y1="0" x2="8" y2="16" class="reg-plate-k" />
+                    <line x1="0" y1="8" x2="16" y2="8" class="reg-plate-k" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+
             <svg
               id="priceChartSvg"
-              viewBox="0 0 920 300"
+              viewBox="0 0 960 240"
               role="img"
               aria-labelledby="chartTitle chartSummaryText"
             >
               <title id="chartTitle">1-Minute Canonical Close Price and +5m Forecast Signals</title>
             </svg>
           </div>
+
+          <div class="chart-selected-strip" id="chartSelectedStrip" aria-live="polite">
+            <span class="mono" id="chartSelectedFocus">Click any prediction node above to lock onto its +5m horizon window.</span>
+            <a class="inline-inspect-link" href="#detail-panel">Inspect full feature snapshot ↓</a>
+          </div>
+
           <figcaption id="chartSummaryText" class="chart-summary">
             Waiting for bar series data…
           </figcaption>
@@ -253,102 +340,103 @@
       <!-- SECTION 2: PREDICTION DETAIL & LINEAGE -->
       <section id="detail-panel" class="panel" aria-labelledby="detail-heading">
         <div class="panel-head">
-          <div>
-            <h2 id="detail-heading">Prediction Detail, Attribution &amp; Immutable Lineage</h2>
+          <div class="panel-head-copy">
+            <h2 id="detail-heading">Why this <em>prediction?</em></h2>
             <p class="panel-desc">
-              Select any prediction below to verify decision boundaries, native model score factors, and frozen input features.
+              Select any recorded prediction below or click a node on the chart to inspect timestamps, attribution weights, and the frozen 14-feature snapshot.
             </p>
           </div>
-          <span class="badge badge-neutral mono" id="detailPredictionIdBadge">Prediction: —</span>
+          <span class="badge badge-neutral mono" id="detailPredictionIdBadge">Prediction: None</span>
         </div>
 
         <div class="detail-grid">
           <div class="detail-list-pane">
             <h3>Recorded Predictions (Up to Scrubbed Clock)</h3>
-            <div class="table-scroll">
+            <div class="table-scroll table-scroll-bounded">
               <table class="data-table" aria-label="Recorded immutable predictions">
                 <thead>
                   <tr>
-                    <th scope="col">Bar End (UTC)</th>
+                    <th scope="col">Bar End</th>
                     <th scope="col">Signal</th>
                     <th scope="col">P(UP)</th>
-                    <th scope="col">Timeliness</th>
+                    <th scope="col">Timing</th>
                     <th scope="col">Outcome</th>
-                    <th scope="col">Return +5m</th>
+                    <th scope="col">Ret +5m</th>
                   </tr>
                 </thead>
                 <tbody id="predictionsTableBody"></tbody>
               </table>
+            </div>
+
+            <div class="lineage-box" id="detailLineageBox">
+              <h3>Provenance &amp; Immutability Lineage</h3>
+              <dl class="lineage-dl">
+                <div><dt>Prediction ID</dt><dd class="mono" id="linPredId">N/A</dd></div>
+                <div><dt>Run / Dataset</dt><dd class="mono" id="linRunDataset">N/A</dd></div>
+                <div><dt>Contract</dt><dd class="mono" id="linContract">N/A</dd></div>
+                <div><dt>Bundle &amp; Model</dt><dd class="mono" id="linBundleModel">N/A</dd></div>
+                <div class="dl-span-full"><dt>Feature Hash (SHA-256)</dt><dd class="mono hash-text" id="linFeatureHash">N/A</dd></div>
+                <div><dt>Fit Info End</dt><dd class="mono" id="linFitEnd">N/A</dd></div>
+                <div><dt>Compute / Reason</dt><dd class="mono" id="linComputeReason">N/A</dd></div>
+              </dl>
+              <span class="sr-only" id="linComputeMs"></span>
+              <span class="sr-only" id="linOutcomeReason"></span>
             </div>
           </div>
 
           <div class="detail-inspector-pane" aria-live="polite">
             <div id="detailEmpty" class="empty-state">
               <h3>No Prediction Selected</h3>
-              <p>Select a timestamped prediction from the table to inspect frozen inputs and lineage.</p>
+              <p>Select a timestamped prediction from the table (or switch ticker) to inspect frozen inputs and lineage.</p>
             </div>
 
             <div id="detailContent" hidden>
               <div class="time-lineage-grid">
                 <div class="kv-item">
                   <span class="kv-label">Bar End</span>
-                  <span class="kv-val mono" id="detBarEnd">—</span>
+                  <span class="kv-val mono" id="detBarEnd">--</span>
                 </div>
                 <div class="kv-item">
                   <span class="kv-label">Decision At</span>
-                  <span class="kv-val mono" id="detDecisionAt">—</span>
+                  <span class="kv-val mono" id="detDecisionAt">--</span>
                 </div>
                 <div class="kv-item">
                   <span class="kv-label">Target At (+5m)</span>
-                  <span class="kv-val mono" id="detTargetAt">—</span>
+                  <span class="kv-val mono" id="detTargetAt">--</span>
                 </div>
                 <div class="kv-item">
                   <span class="kv-label">Logical As Of</span>
-                  <span class="kv-val mono" id="detLogicalAsOf">—</span>
+                  <span class="kv-val mono" id="detLogicalAsOf">--</span>
                 </div>
                 <div class="kv-item">
                   <span class="kv-label">Outcome Status</span>
-                  <span class="kv-val" id="detOutcomeStatus">—</span>
+                  <span class="kv-val" id="detOutcomeStatus">--</span>
                 </div>
                 <div class="kv-item">
                   <span class="kv-label">Actual / Return (+5m)</span>
-                  <span class="kv-val mono" id="detActualReturn">—</span>
+                  <span class="kv-val mono" id="detActualReturn">--</span>
                 </div>
               </div>
 
               <div class="attribution-box">
                 <div class="subpanel-head">
                   <h3>Model Contribution Factors</h3>
-                  <span class="badge badge-neutral mono" id="detAttributionSpace">—</span>
+                  <span class="badge badge-neutral mono" id="detAttributionSpace">Waiting</span>
                 </div>
                 <p class="methodology-note" id="detAttributionNote">
-                  Contributions are computed in the model's native uncalibrated score space (log-odds margin or constant baseline), not calibrated probability changes or causal price drivers.
+                  Contributions are measured in the model's native score space (log-odds margin or constant baseline), not calibrated probability points or causal price drivers.
                 </p>
                 <ul class="factor-list" id="detFactorList" aria-label="Model attribution factors"></ul>
-              </div>
-
-              <div class="lineage-box">
-                <h3>Provenance &amp; Immutability Lineage</h3>
-                <dl class="lineage-dl">
-                  <div><dt>Prediction ID</dt><dd class="mono" id="linPredId">—</dd></div>
-                  <div><dt>Run / Dataset</dt><dd class="mono" id="linRunDataset">—</dd></div>
-                  <div><dt>Contract</dt><dd class="mono" id="linContract">—</dd></div>
-                  <div><dt>Bundle &amp; Model</dt><dd class="mono" id="linBundleModel">—</dd></div>
-                  <div><dt>Feature Hash</dt><dd class="mono hash-text" id="linFeatureHash">—</dd></div>
-                  <div><dt>Fit Info End</dt><dd class="mono" id="linFitEnd">—</dd></div>
-                  <div><dt>Compute Time</dt><dd class="mono" id="linComputeMs">—</dd></div>
-                  <div><dt>Outcome Reason</dt><dd class="mono" id="linOutcomeReason">—</dd></div>
-                </dl>
               </div>
 
               <div class="snapshot-box">
                 <h3>Frozen Canonical Feature Snapshot (14 Features)</h3>
                 <div class="table-scroll">
-                  <table class="data-table data-table-compact">
+                  <table class="data-table data-table-compact snapshot-matrix-table" aria-label="Frozen canonical feature snapshot">
                     <thead>
                       <tr>
                         <th scope="col">Feature</th>
-                        <th scope="col">Frozen Snapshot Value</th>
+                        <th scope="col">Frozen Value</th>
                       </tr>
                     </thead>
                     <tbody id="snapshotFeatureTableBody"></tbody>
@@ -360,11 +448,177 @@
         </div>
       </section>
 
+      <!-- SECTION 1B: ARCHITECTURE BLUEPRINT & 6-DIMENSION DATA QUALITY STUDY -->
+      <section id="architecture-panel" class="panel architecture-panel" aria-labelledby="arch-heading">
+        <div class="panel-head">
+          <div class="panel-head-copy">
+            <h2 id="arch-heading">How the <em>pipeline works</em></h2>
+            <p class="panel-desc">
+              Four-stage causal streaming architecture and six data quality dimensions bound to the active run and inspected prediction.
+            </p>
+          </div>
+          <div class="stage-controls" role="group" aria-label="Select architecture stage">
+            <button type="button" class="lino-slug" data-arch-stage="ingest" aria-pressed="true">01 Ingest</button>
+            <button type="button" class="lino-slug" data-arch-stage="quarantine" aria-pressed="false">02 Quarantine</button>
+            <button type="button" class="lino-slug" data-arch-stage="features" aria-pressed="false">03 Features</button>
+            <button type="button" class="lino-slug" data-arch-stage="serving" aria-pressed="false">04 Serving</button>
+          </div>
+        </div>
+
+        <div class="blueprint-canvas">
+          <svg
+            id="pipelineBlueprintSvg"
+            class="blueprint-svg"
+            viewBox="0 0 960 156"
+            fill="none"
+            role="img"
+            aria-label="Four-stage causal streaming pipeline diagram from Kafka replay to PostgreSQL read serving"
+          >
+            <g class="bp-node is-active" data-arch-stage="ingest" tabindex="0" role="button" aria-label="Inspect Stage 01 Ingest">
+              <rect x="8" y="14" width="208" height="126" fill="#eeeae1" stroke="#25241f" stroke-width="1.5" />
+              <circle cx="24" cy="32" r="4" fill="#a52f22" />
+              <text x="36" y="36" font-family="'Chivo Variable', sans-serif" font-size="11" fill="#59534b" font-weight="600">01 REPLAY INGEST</text>
+              <text x="112" y="74" text-anchor="middle" font-family="'Libre Bodoni Variable', Georgia, serif" font-size="18" fill="#25241f" font-weight="600">Kafka Ingest</text>
+              <text x="112" y="98" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="12" fill="#59534b">raw.market.bars</text>
+              <text x="112" y="122" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="11.5" fill="#a52f22" font-weight="600" id="bpMetricIngest">Barrier: Active</text>
+            </g>
+
+            <path d="M 216 77 L 250 77" stroke="#a52f22" stroke-width="1.6" class="blueprint-flow-line" />
+            <polygon points="250,73 258,77 250,81" fill="#a52f22" />
+
+            <g class="bp-node" data-arch-stage="quarantine" tabindex="0" role="button" aria-label="Inspect Stage 02 Quarantine and 1m Bars">
+              <rect x="258" y="14" width="208" height="126" fill="#eeeae1" stroke="#b5afa2" stroke-width="1.2" />
+              <circle cx="274" cy="32" r="4" fill="#25241f" />
+              <text x="286" y="36" font-family="'Chivo Variable', sans-serif" font-size="11" fill="#59534b" font-weight="600">02 QUARANTINE</text>
+              <text x="362" y="74" text-anchor="middle" font-family="'Libre Bodoni Variable', Georgia, serif" font-size="18" fill="#25241f" font-weight="600">Quarantine &amp; Bars</text>
+              <text x="362" y="98" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="12" fill="#59534b">marts.final_bars</text>
+              <text x="362" y="122" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="11.5" fill="#59534b" font-weight="600" id="bpMetricQuarantine">Quarantined: 0</text>
+            </g>
+
+            <path d="M 466 77 L 500 77" stroke="#a52f22" stroke-width="1.6" class="blueprint-flow-line" />
+            <polygon points="500,73 508,77 500,81" fill="#a52f22" />
+
+            <g class="bp-node" data-arch-stage="features" tabindex="0" role="button" aria-label="Inspect Stage 03 Canonical Features">
+              <rect x="508" y="14" width="208" height="126" fill="#eeeae1" stroke="#b5afa2" stroke-width="1.2" />
+              <circle cx="524" cy="32" r="4" fill="#25241f" />
+              <text x="536" y="36" font-family="'Chivo Variable', sans-serif" font-size="11" fill="#59534b" font-weight="600">03 SNAPSHOT</text>
+              <text x="612" y="74" text-anchor="middle" font-family="'Libre Bodoni Variable', Georgia, serif" font-size="18" fill="#25241f" font-weight="600">14 SQL Features</text>
+              <text x="612" y="98" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="12" fill="#59534b">feature_snapshots</text>
+              <text x="612" y="122" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="11.5" fill="#59534b" font-weight="600" id="bpMetricFeatures">SHA-256 Parity</text>
+            </g>
+
+            <path d="M 716 77 L 750 77" stroke="#a52f22" stroke-width="1.6" class="blueprint-flow-line" />
+            <polygon points="750,73 758,77 750,81" fill="#a52f22" />
+
+            <g class="bp-node" data-arch-stage="serving" tabindex="0" role="button" aria-label="Inspect Stage 04 Purged Inference and Serving">
+              <rect x="758" y="14" width="194" height="126" fill="#eeeae1" stroke="#b5afa2" stroke-width="1.2" />
+              <circle cx="774" cy="32" r="4" fill="#a52f22" />
+              <text x="786" y="36" font-family="'Chivo Variable', sans-serif" font-size="11" fill="#59534b" font-weight="600">04 SERVING</text>
+              <text x="855" y="74" text-anchor="middle" font-family="'Libre Bodoni Variable', Georgia, serif" font-size="18" fill="#25241f" font-weight="600">Read API &amp; UI</text>
+              <text x="855" y="98" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="12" fill="#59534b">realized_outcomes_v</text>
+              <text x="855" y="122" text-anchor="middle" font-family="'Chivo Variable', sans-serif" font-size="11.5" fill="#1b5e3f" font-weight="600" id="bpMetricServing">Read-Only Guard</text>
+            </g>
+          </svg>
+
+          <div class="blueprint-inspector" id="blueprintInspector" aria-live="polite">
+            <div class="bp-inspector-main">
+              <h3 id="archStageTitle">Stage 01: Availability-Ordered Replay &amp; Kafka Ingest</h3>
+              <p id="archStageDetail">
+                Streams 1-minute market records through KRaft topics with manual offset commits tied to PostgreSQL delivery barriers.
+              </p>
+              <p class="bp-live-trace mono" id="archStageLiveTrace">
+                Trace pending run selection.
+              </p>
+            </div>
+            <div class="bp-inspector-meta">
+              <span class="bp-inspector-tag mono" id="archStageRule">BLOCK · DELIVERY BARRIER</span>
+              <span class="mono" id="archStageTable">raw.ingestion_runs, raw.run_delivery_progress</span>
+              <strong class="mono" id="archStageMetric">Processed: Pending</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="study-section" id="dqStudyPlate">
+          <div class="study-heading">
+            <div class="study-heading-copy">
+              <h3>Recorded run <em>diagnostics</em></h3>
+              <p>
+                These indicators describe the loaded records and their metadata. They are not a fresh execution of the pipeline test suite.
+              </p>
+            </div>
+            <div class="study-count">
+              <strong id="dqPassCount">—</strong>
+              <span id="dqPassLabel">recorded indicators</span>
+            </div>
+          </div>
+
+          <div class="dq-grid" id="dqStudyGrid">
+            <article class="event-mark" id="dqCardFreshness">
+              <div class="dq-card-head">
+                <strong id="dqValFreshness">SLA +5m</strong>
+                <span class="dq-badge" id="dqStatusFreshness">BLOCK · CHECK</span>
+              </div>
+              <small id="dqDescFreshness">01 Freshness: measures bar arrival lag against +5m horizon maturity and expired backlog.</small>
+            </article>
+
+            <article class="event-mark" id="dqCardVolume">
+              <div class="dq-card-head">
+                <strong id="dqValVolume">0 bars</strong>
+                <span class="dq-badge" id="dqStatusVolume">WARN · CHECK</span>
+              </div>
+              <small id="dqDescVolume">02 Volume: tracks finalized 1m bars and recorded prediction counts per isolated run.</small>
+            </article>
+
+            <article class="event-mark" id="dqCardSchema">
+              <div class="dq-card-head">
+                <strong id="dqValSchema">v1.0.0</strong>
+                <span class="dq-badge" id="dqStatusSchema">BLOCK · CHECK</span>
+              </div>
+              <small id="dqDescSchema">03 Schema: enforces forecast contract mp_1m_5m_price_v1 at producer and API boundaries.</small>
+            </article>
+
+            <article class="event-mark" id="dqCardCompleteness">
+              <div class="dq-card-head">
+                <strong id="dqValCompleteness">14 / 14</strong>
+                <span class="dq-badge" id="dqStatusCompleteness">BLOCK · CHECK</span>
+              </div>
+              <small id="dqDescCompleteness">04 Completeness: requires 20 warmup bars and isolates null payloads to quarantine.</small>
+            </article>
+
+            <article class="event-mark" id="dqCardUniqueness">
+              <div class="dq-card-head">
+                <strong id="dqValUniqueness">SHA-256</strong>
+                <span class="dq-badge" id="dqStatusUniqueness">BLOCK · CHECK</span>
+              </div>
+              <small id="dqDescUniqueness">05 Uniqueness: deduplicates (run_id, ticker, bar_end) keys and freezes input hashes.</small>
+            </article>
+
+            <article class="event-mark" id="dqCardValidity">
+              <div class="dq-card-head">
+                <strong id="dqValValidity">Holdout</strong>
+                <span class="dq-badge" id="dqStatusValidity">WARN · CHECK</span>
+              </div>
+              <small id="dqDescValidity">06 Validity: verifies post-fit holdout separation and NO_SIGNAL abstention band.</small>
+            </article>
+          </div>
+
+          <div class="quarantine-tray" id="dqQuarantineTray">
+            <div class="quarantine-title"><i aria-hidden="true"></i>Run metadata</div>
+            <div class="quarantine-grid">
+              <div class="quarantine-item"><span>Quarantined Payloads</span><strong class="mono" id="dqQuarantineCount">0</strong></div>
+              <div class="quarantine-item"><span>Expired Horizon Backlog</span><strong class="mono" id="dqExpiredCount">0</strong></div>
+              <div class="quarantine-item"><span>Post-Fit Boundary</span><strong class="mono" id="dqPostFitStatus">Checking</strong></div>
+              <div class="quarantine-item"><span>Contract &amp; Bundle</span><strong class="mono" id="dqContractStatus">Checking</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- SECTION 3: MODEL EVIDENCE -->
       <section id="evidence-panel" class="panel" aria-labelledby="evidence-heading">
         <div class="panel-head">
-          <div>
-            <h2 id="evidence-heading">Model Evaluation Evidence &amp; Calibration</h2>
+          <div class="panel-head-copy">
+            <h2 id="evidence-heading">Model Evaluation Evidence &amp; <em>Calibration</em></h2>
             <p class="panel-desc" id="evidenceNotes">
               Chronological purged walk-forward comparison separating baselines, candidate models, and data provenance.
             </p>
@@ -377,27 +631,32 @@
             <h3>Real-Market Validation Status (~60 Sessions)</h3>
             <p class="gate-status-line" id="realMarketGateHeadline">Checking real-market report availability…</p>
             <p class="panel-desc" id="realMarketGateDetail">
-              If no verified ~60-session real-market evaluation exists, this panel explicitly reports unavailable rather than substituting fixture metrics.
+              If no verified ~60-session real-market evaluation exists, this panel reports unavailable rather than substituting synthetic metrics.
             </p>
+            <ul class="gate-checklist" aria-label="Real-market release gate requirements">
+              <li>60+ real historical market sessions evaluated out-of-sample</li>
+              <li>Chronological purge >= 300s between train fold and validation</li>
+              <li>Holdout Brier score strictly improves over prior baseline</li>
+            </ul>
           </div>
 
           <div class="gate-card" id="bundleMetadataCard">
             <h3>Active Served Bundle Provenance</h3>
             <dl class="lineage-dl" id="bundleProvenanceList">
-              <div><dt>Bundle ID</dt><dd class="mono" id="evBundleId">—</dd></div>
-              <div><dt>Champion</dt><dd class="mono" id="evChampion">—</dd></div>
-              <div><dt>Selection Metric</dt><dd class="mono" id="evSelectionMetric">—</dd></div>
-              <div><dt>Abstain Band Delta</dt><dd class="mono" id="evAbstainBand">—</dd></div>
-              <div><dt>Fit Info End</dt><dd class="mono" id="evFitInfoEnd">—</dd></div>
-              <div><dt>Holdout Window</dt><dd class="mono" id="evHoldoutWindow">—</dd></div>
+              <div class="dl-span-full"><dt>Bundle ID</dt><dd class="mono" id="evBundleId">--</dd></div>
+              <div><dt>Champion</dt><dd class="mono" id="evChampion">--</dd></div>
+              <div><dt>Selection Metric</dt><dd class="mono" id="evSelectionMetric">--</dd></div>
+              <div><dt>Abstain Band Delta</dt><dd class="mono" id="evAbstainBand">--</dd></div>
+              <div><dt>Fit Info End</dt><dd class="mono" id="evFitInfoEnd">--</dd></div>
+              <div class="dl-span-full"><dt>Holdout Window</dt><dd class="mono" id="evHoldoutWindow">--</dd></div>
             </dl>
           </div>
         </div>
 
         <div id="evidenceReportContent" hidden>
           <div class="report-context-bar">
-            <strong id="evReportBanner">—</strong>
-            <span class="mono" id="evReportSamples">—</span>
+            <strong id="evReportBanner">--</strong>
+            <span class="mono" id="evReportSamples">--</span>
           </div>
 
           <h3>Baseline vs Candidate Comparison (Out-of-Sample Holdout &amp; OOF Validation)</h3>
@@ -411,7 +670,7 @@
                   <th scope="col">Log Loss</th>
                   <th scope="col">ECE</th>
                   <th scope="col">Balanced Acc</th>
-                  <th scope="col">Signaled Coverage</th>
+                  <th scope="col">Signals in this replay</th>
                   <th scope="col">Signaled Error Rate</th>
                 </tr>
               </thead>
@@ -422,7 +681,7 @@
           <div class="evidence-subgrid">
             <div>
               <h3>Non-Probabilistic Comparator &amp; Walk-Forward Folds</h3>
-              <p class="methodology-note" id="evComparatorText">—</p>
+              <p class="methodology-note" id="evComparatorText">Pending</p>
               <div class="table-scroll">
                 <table class="data-table data-table-compact">
                   <thead>
@@ -458,6 +717,13 @@
         </div>
       </section>
     </main>
+
+    <footer class="editorial-footer">
+      <div class="editorial-footer-inner">
+        <span>MarketPulseAI · Causal Streaming Direction Console</span>
+        <span>Read-only inspection surface · Synthetic &amp; real-market gates separated</span>
+      </div>
+    </footer>
 
     <script type="module" src="./static/app.js"></script>
   </body>
